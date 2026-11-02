@@ -154,7 +154,7 @@ export default function HomePage() {
               style={{ opacity: opacityText }}
               className="font-heading text-[12vw] leading-[0.85] tracking-tighter text-primary mb-16"
             >
-              Crafting<br />Discipline
+              Build Your<br />Strength
             </motion.h1>
           </div>
 
@@ -167,7 +167,7 @@ export default function HomePage() {
                 transition={{ duration: 0.8, delay: 0.2 }}
               >
                 <p className="text-xl lg:text-2xl leading-relaxed max-w-md">
-                  Step into a world of premium self-mastery where tradition meets innovation. Track your progress, identify your strengths, and move towards a better tomorrow.
+                  Track your daily progress and build lasting habits. Record your journey, understand your patterns, and celebrate your victories.
                 </p>
               </motion.div>
 
@@ -241,10 +241,10 @@ export default function HomePage() {
             >
               <div className="lg:col-span-1">
                 <h2 className="font-heading text-4xl lg:text-5xl leading-tight">
-                  The<br/>Metrics
+                  Your<br/>Stats
                 </h2>
                 <p className="mt-6 text-secondary-foreground/70 text-lg">
-                  A quantitative reflection of your commitment.
+                  Track your progress at a glance.
                 </p>
               </div>
               <div className="lg:col-span-3">
@@ -271,11 +271,11 @@ export default function HomePage() {
               <div className="lg:col-span-4 relative">
                 <div className="sticky top-32">
                   <h2 className="font-heading text-5xl lg:text-7xl leading-none mb-6">
-                    Daily<br/>Chronicle
+                    Daily<br/>Entry
                   </h2>
                   <div className="w-12 h-px bg-primary mb-6" />
                   <p className="text-xl max-w-sm">
-                    Honesty is the foundation of progress. Record your state of mind and actions for today.
+                    Record your day honestly. Track your mood, triggers, and progress.
                   </p>
                 </div>
               </div>
@@ -310,10 +310,10 @@ export default function HomePage() {
                     <div className="relative z-10 bg-background/80 backdrop-blur-md p-12 border border-primary/20">
                       <Award className="w-16 h-16 text-primary mx-auto mb-8" />
                       <h3 className="font-heading text-4xl lg:text-5xl mb-4">
-                        Clarity Achieved
+                        Done for Today
                       </h3>
                       <p className="text-lg max-w-md mx-auto">
-                        Your entry for today has been securely recorded. Rest now, and prepare for tomorrow's journey.
+                        Your entry has been recorded. Rest and prepare for tomorrow.
                       </p>
                     </div>
                   </motion.div>
@@ -342,12 +342,12 @@ export default function HomePage() {
         </section>
 
         {/* 
-          PROGRESS VISUALIZATION 
+          PREMIUM PROGRESS VISUALIZATION 
           Rendered conditionally via CSS to prevent hook crashes if data is empty,
           though the original logic wrapped the whole section. We will wrap the content
           but keep the section structure for layout consistency.
         */}
-        <section className={`w-full py-32 bg-buttonbackground/20 ${entries.length === 0 ? 'hidden' : 'block'}`}>
+        <section className={`w-full py-40 bg-gradient-to-b from-background via-buttonbackground/30 to-background ${entries.length === 0 ? 'hidden' : 'block'}`}>
           <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
             <motion.div
               initial={{ opacity: 0, y: 40 }}
@@ -355,24 +355,18 @@ export default function HomePage() {
               viewport={{ once: true, margin: "-100px" }}
               transition={{ duration: 0.8 }}
             >
-              <div className="flex flex-col lg:flex-row justify-between items-end mb-16 border-b border-primary/20 pb-8">
+              <div className="flex flex-col lg:flex-row justify-between items-end mb-20 border-b border-primary/20 pb-12">
                 <div>
-                  <h2 className="font-heading text-5xl lg:text-6xl mb-4">
-                    Visualizing<br/>Time
+                  <h2 className="font-heading text-6xl lg:text-7xl mb-6 leading-tight">
+                    Progress<br/>Chart
                   </h2>
-                  <p className="text-xl max-w-lg">
-                    Observe the patterns of your behavior over time.
+                  <p className="text-xl max-w-lg text-primary/80">
+                    Visualize your streaks and track your consistency over time.
                   </p>
-                </div>
-                <div className="hidden lg:flex items-center gap-4 text-sm uppercase tracking-widest">
-                  <span>Data Analysis</span>
-                  <ArrowRight className="w-4 h-4" />
                 </div>
               </div>
               
-              <div className="bg-background border border-primary/10 p-8 shadow-2xl shadow-primary/5">
-                <ProgressChart entries={entries} />
-              </div>
+              <ProgressChart entries={entries} />
             </motion.div>
           </div>
         </section>
@@ -386,10 +380,10 @@ export default function HomePage() {
               <div className="lg:col-span-3">
                 <div className="sticky top-32">
                   <h2 className="font-heading text-4xl lg:text-5xl mb-6">
-                    The<br/>Archive
+                    All<br/>Entries
                   </h2>
                   <p className="text-lg opacity-70">
-                    A complete ledger of your recorded days.
+                    View all your recorded days.
                   </p>
                 </div>
               </div>
@@ -426,10 +420,10 @@ export default function HomePage() {
                 <Calendar className="w-10 h-10 text-primary" />
               </div>
               <h3 className="font-heading text-5xl mb-6">
-                The Canvas is Blank
+                No Entries Yet
               </h3>
               <p className="text-xl opacity-80">
-                Your journey has not yet begun. Submit your first entry above to start tracking your progress.
+                Start your journey by submitting your first entry above.
               </p>
             </motion.div>
           </section>

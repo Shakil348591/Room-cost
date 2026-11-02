@@ -44,7 +44,7 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
     >
       <div className="space-y-6">
         <Label className="font-heading text-2xl text-primary block">
-          क्या आज आपने अपनी आदत को नियंत्रित किया?
+          Did you stay on track today?
         </Label>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -58,7 +58,7 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
             }`}
           >
             <CheckCircle className="w-8 h-8 mx-auto mb-3" />
-            <span className="font-paragraph text-lg block">हाँ, मैंने नियंत्रित किया</span>
+            <span className="font-paragraph text-lg block">Yes, I stayed strong</span>
           </button>
           
           <button
@@ -71,7 +71,7 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
             }`}
           >
             <XCircle className="w-8 h-8 mx-auto mb-3" />
-            <span className="font-paragraph text-lg block">नहीं, मुझसे गलती हो गई</span>
+            <span className="font-paragraph text-lg block">No, I had a setback</span>
           </button>
         </div>
       </div>
@@ -84,13 +84,13 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
         >
           <div className="space-y-3">
             <Label htmlFor="mood" className="font-paragraph text-base text-primary">
-              आज आपका मूड कैसा था?
+              How was your mood today?
             </Label>
             <Textarea
               id="mood"
               value={mood}
               onChange={(e) => setMood(e.target.value)}
-              placeholder="उदाहरण: खुश, उदास, तनावग्रस्त, शांत..."
+              placeholder="e.g., Happy, sad, stressed, calm..."
               className="min-h-[80px] bg-background border-buttonborder text-primary font-paragraph"
             />
           </div>
@@ -98,13 +98,13 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
           {isRelapse && (
             <div className="space-y-3">
               <Label htmlFor="trigger" className="font-paragraph text-base text-primary">
-                क्या कोई विशेष कारण था?
+                What triggered this?
               </Label>
               <Textarea
                 id="trigger"
                 value={trigger}
                 onChange={(e) => setTrigger(e.target.value)}
-                placeholder="उदाहरण: तनाव, अकेलापन, बोरियत..."
+                placeholder="e.g., Stress, loneliness, boredom..."
                 className="min-h-[80px] bg-background border-buttonborder text-primary font-paragraph"
               />
             </div>
@@ -112,13 +112,13 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
 
           <div className="space-y-3">
             <Label htmlFor="notes" className="font-paragraph text-base text-primary">
-              अतिरिक्त नोट्स (वैकल्पिक)
+              Additional notes (optional)
             </Label>
             <Textarea
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="आज के बारे में कुछ और बताना चाहते हैं?"
+              placeholder="Anything else you'd like to share?"
               className="min-h-[100px] bg-background border-buttonborder text-primary font-paragraph"
             />
           </div>
@@ -128,7 +128,7 @@ export default function DailyEntryForm({ onSubmit }: DailyEntryFormProps) {
             disabled={isSubmitting}
             className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-paragraph text-base"
           >
-            {isSubmitting ? 'सबमिट हो रहा है...' : 'प्रविष्टि सबमिट करें'}
+            {isSubmitting ? 'Submitting...' : 'Submit Entry'}
           </Button>
         </motion.div>
       )}

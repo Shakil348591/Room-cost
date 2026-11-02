@@ -44,16 +44,16 @@ export default function EntriesList({ entries, isLoading, onEntryClick }: Entrie
 
             <div className="space-y-2">
               <div className="font-heading text-2xl text-primary">
-                दिन {entry.dayCount || 0}
+                Day {entry.dayCount || 0}
               </div>
               
               <div className="font-paragraph text-sm text-primary/70">
-                {entry.isRelapse ? 'रिलैप्स हुआ' : 'सफल दिन'}
+                {entry.isRelapse ? 'Setback' : 'Success'}
               </div>
 
               {entry.moodDescription && (
                 <div className="font-paragraph text-sm text-primary line-clamp-2 mt-3">
-                  मूड: {entry.moodDescription}
+                  Mood: {entry.moodDescription}
                 </div>
               )}
             </div>

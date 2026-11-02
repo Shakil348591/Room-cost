@@ -17,27 +17,27 @@ export default function ProgressStats({
   const stats = [
     {
       icon: Flame,
-      label: 'वर्तमान स्ट्रीक',
+      label: 'Current Streak',
       value: currentStreak,
-      suffix: 'दिन'
+      suffix: 'days'
     },
     {
       icon: Award,
-      label: 'सबसे लंबी स्ट्रीक',
+      label: 'Longest Streak',
       value: longestStreak,
-      suffix: 'दिन'
+      suffix: 'days'
     },
     {
       icon: TrendingUp,
-      label: 'कुल सफल दिन',
+      label: 'Total Clean Days',
       value: totalCleanDays,
-      suffix: 'दिन'
+      suffix: 'days'
     },
     {
       icon: Calendar,
-      label: 'कुल प्रविष्टियां',
+      label: 'Total Entries',
       value: totalEntries,
-      suffix: 'प्रविष्टियां'
+      suffix: 'entries'
     }
   ];
 

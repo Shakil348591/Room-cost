@@ -9,18 +9,9 @@ export default function Header() {
           <Link to="/" className="flex items-center gap-3">
             <TrendingUp className="w-8 h-8 text-primary" />
             <span className="font-heading text-3xl text-primary">
-              प्रगति ट्रैकर
+              Habit Tracker
             </span>
           </Link>
-          
-          <nav className="hidden md:flex items-center gap-8">
-            <Link 
-              to="/" 
-              className="font-paragraph text-base text-primary hover:opacity-70 transition-opacity"
-            >
-              होम
-            </Link>
-          </nav>
         </div>
       </div>
     </header>

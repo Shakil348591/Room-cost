@@ -48,16 +48,16 @@ export default function EntryDetailModal({ entry, onClose }: EntryDetailModalPro
                 <>
                   <XCircle className="w-8 h-8 text-destructive" />
                   <div>
-                    <div className="font-heading text-xl text-primary">रिलैप्स हुआ</div>
-                    <div className="font-paragraph text-sm text-primary/70">दिन {entry.dayCount || 0}</div>
+                    <div className="font-heading text-xl text-primary">Setback</div>
+                    <div className="font-paragraph text-sm text-primary/70">Day {entry.dayCount || 0}</div>
                   </div>
                 </>
               ) : (
                 <>
                   <CheckCircle className="w-8 h-8 text-primary" />
                   <div>
-                    <div className="font-heading text-xl text-primary">सफल दिन</div>
-                    <div className="font-paragraph text-sm text-primary/70">दिन {entry.dayCount || 0}</div>
+                    <div className="font-heading text-xl text-primary">Success</div>
+                    <div className="font-paragraph text-sm text-primary/70">Day {entry.dayCount || 0}</div>
                   </div>
                 </>
               )}
@@ -67,7 +67,7 @@ export default function EntryDetailModal({ entry, onClose }: EntryDetailModalPro
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <Smile className="w-5 h-5 text-primary" />
-                  <h3 className="font-heading text-xl text-primary">मूड</h3>
+                  <h3 className="font-heading text-xl text-primary">Mood</h3>
                 </div>
                 <p className="font-paragraph text-base text-primary pl-7">
                   {entry.moodDescription}
@@ -79,7 +79,7 @@ export default function EntryDetailModal({ entry, onClose }: EntryDetailModalPro
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-primary" />
-                  <h3 className="font-heading text-xl text-primary">ट्रिगर/कारण</h3>
+                  <h3 className="font-heading text-xl text-primary">Trigger</h3>
                 </div>
                 <p className="font-paragraph text-base text-primary pl-7">
                   {entry.triggerIdentified}
@@ -91,7 +91,7 @@ export default function EntryDetailModal({ entry, onClose }: EntryDetailModalPro
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <FileText className="w-5 h-5 text-primary" />
-                  <h3 className="font-heading text-xl text-primary">नोट्स</h3>
+                  <h3 className="font-heading text-xl text-primary">Notes</h3>
                 </div>
                 <p className="font-paragraph text-base text-primary pl-7">
                   {entry.dailyNotes}
