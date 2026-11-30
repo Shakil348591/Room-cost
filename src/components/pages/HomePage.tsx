@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
@@ -45,10 +45,10 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-blue-100 text-gray-800 font-paragraph flex flex-col">
+    <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
-      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 pb-24">
-        <div className="max-w-md mx-auto space-y-6">
+      <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
+        <div className="w-full max-w-md mx-auto space-y-6">
           {/* Total Contribution Card */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -126,9 +126,9 @@ export default function HomePage() {
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsModalOpen(true)}
-        className="fixed bottom-8 right-8 bg-green-500 hover:bg-green-600 text-white rounded-full p-4 shadow-lg flex items-center justify-center z-40"
+        className="fixed bottom-1/2 translate-y-1/2 right-8 bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 z-40 font-semibold text-sm"
       >
-        <Plus className="w-6 h-6" />
+        Add Cost
       </motion.button>
 
       {/* Add Cost Modal */}
