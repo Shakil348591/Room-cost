@@ -3,42 +3,30 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useAppStore } from '@/store/appStore';
 
 export default function HomePage() {
-  const [members] = useState([
-    { id: 1, name: 'Rahul', amount: 600, avatar: 'R', color: 'bg-orange-400' },
-    { id: 2, name: 'Suresh', amount: 550, avatar: 'S', color: 'bg-amber-400' },
-    { id: 3, name: 'Amit', amount: 600, avatar: 'A', color: 'bg-blue-600' },
-    { id: 4, name: 'Deepak', amount: 500, avatar: 'D', color: 'bg-gray-600' },
-    { id: 5, name: 'Vikram', amount: 700, avatar: 'V', color: 'bg-gray-700' },
-    { id: 6, name: 'Manish', amount: 650, avatar: 'M', color: 'bg-orange-600' },
-  ]);
-
-  const [costHistory, setCostHistory] = useState([
-    { id: 1, date: '12 Nov', buyer: 'Rahul', amount: 675, reason: 'Groceries' },
-    { id: 2, date: '13 Nov', buyer: 'Suresh', amount: 445, reason: 'Utilities' },
-    { id: 3, date: '14 Nov', buyer: 'Deepak', amount: 320, reason: 'Rent' },
-  ]);
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
 
-  const totalContribution = 3230;
-  const totalPaid = 4100;
-  const totalCost = costHistory.reduce((sum, item) => sum + item.amount, 0);
+  const totalContribution = getTotalContribution();
+  const totalPaid = getTotalContribution();
+  const totalCost = getTotalCost();
 
   const handleAddCost = () => {
     if (formData.memberId && formData.amount && formData.reason) {
       const member = members.find(m => m.id === parseInt(formData.memberId));
       const newEntry = {
-        id: costHistory.length + 1,
+        id: Math.max(...costHistory.map(c => c.id), 0) + 1,
         date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
         buyer: member.name,
         amount: parseInt(formData.amount),
         reason: formData.reason,
       };
-      setCostHistory([newEntry, ...costHistory]);
+      addCostEntry(newEntry);
       setFormData({ memberId: '', amount: '', reason: '' });
       setIsModalOpen(false);
     }

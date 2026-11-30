@@ -1,42 +1,161 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { AlertTriangle, Trash2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { AlertTriangle, Trash2, Plus, Edit2, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useAppStore, Member } from '@/store/appStore';
 
 export default function AdminPage() {
+  const { members, resetAll, addMember, editMember, deleteMember } = useAppStore();
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
+  const [showMemberForm, setShowMemberForm] = useState(false);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400' });
+
+  const colors = ['bg-orange-400', 'bg-amber-400', 'bg-blue-600', 'bg-gray-600', 'bg-gray-700', 'bg-orange-600', 'bg-red-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500'];
 
   const handleResetAll = () => {
     if (resetConfirmed) {
-      // Clear all data from localStorage or state management
-      localStorage.clear();
-      // Reload page to reset everything
-      window.location.reload();
+      resetAll();
+      setShowConfirmReset(false);
+      setResetConfirmed(false);
     }
+  };
+
+  const handleAddOrEditMember = () => {
+    if (formData.name && formData.amount) {
+      if (editingMember) {
+        editMember(editingMember.id, {
+          name: formData.name,
+          amount: parseInt(formData.amount),
+          color: formData.color,
+          avatar: formData.name.charAt(0).toUpperCase(),
+        });
+        setEditingMember(null);
+      } else {
+        const newMember: Member = {
+          id: Math.max(...members.map(m => m.id), 0) + 1,
+          name: formData.name,
+          amount: parseInt(formData.amount),
+          avatar: formData.name.charAt(0).toUpperCase(),
+          color: formData.color,
+        };
+        addMember(newMember);
+      }
+      setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+      setShowMemberForm(false);
+    }
+  };
+
+  const handleEditMember = (member: Member) => {
+    setEditingMember(member);
+    setFormData({
+      name: member.name,
+      amount: member.amount.toString(),
+      color: member.color,
+    });
+    setShowMemberForm(true);
+  };
+
+  const handleCancelForm = () => {
+    setShowMemberForm(false);
+    setEditingMember(null);
+    setFormData({ name: '', amount: '', color: 'bg-orange-400' });
   };
 
   return (
     <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
-      <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8">
-        <div className="w-full max-w-md mx-auto">
+      <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
+        <div className="w-full max-w-2xl mx-auto space-y-6">
+          {/* Members Management Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="bg-white rounded-2xl p-6 shadow-sm"
           >
-            <h1 className="text-2xl font-bold text-gray-800 mb-6">Admin Panel</h1>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Members Management</h2>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  setEditingMember(null);
+                  setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+                  setShowMemberForm(true);
+                }}
+                className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+              >
+                <Plus className="w-5 h-5" />
+                Add Member
+              </motion.button>
+            </div>
 
-            {/* Reset Section */}
+            {/* Members List */}
+            <div className="space-y-3">
+              {members.length > 0 ? (
+                members.map((member) => (
+                  <motion.div
+                    key={member.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`${member.color} w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm`}>
+                        {member.avatar}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-800">{member.name}</p>
+                        <p className="text-sm text-gray-600">₹{member.amount}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleEditMember(member)}
+                        className="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-lg transition-colors"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => deleteMember(member.id)}
+                        className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">No members added yet. Click "Add Member" to get started.</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Reset Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="bg-white rounded-2xl p-6 shadow-sm"
+          >
+            <h2 className="text-2xl font-bold text-gray-800 mb-6">Danger Zone</h2>
+
             <div className="space-y-4">
               <div className="bg-red-50 border border-red-200 rounded-lg p-4">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
                   <div>
-                    <h3 className="font-semibold text-red-900 mb-1">Danger Zone</h3>
+                    <h3 className="font-semibold text-red-900 mb-1">Reset All Data</h3>
                     <p className="text-sm text-red-800 mb-4">
                       This action will permanently delete all members, cost history, and amounts. This cannot be undone.
                     </p>
@@ -108,24 +227,98 @@ export default function AdminPage() {
                 </motion.div>
               )}
             </div>
-
-            {/* Info Section */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="mt-8 pt-6 border-t border-gray-200"
-            >
-              <h3 className="font-semibold text-gray-800 mb-3">Admin Information</h3>
-              <div className="space-y-2 text-sm text-gray-600">
-                <p>• Only admins can access this page</p>
-                <p>• Use this panel to manage all data</p>
-                <p>• Reset will clear everything and require re-adding all members</p>
-              </div>
-            </motion.div>
           </motion.div>
         </div>
       </main>
+
+      {/* Member Form Modal */}
+      <AnimatePresence>
+        {showMemberForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-end z-50"
+            onClick={handleCancelForm}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-800">
+                  {editingMember ? 'Edit Member' : 'Add New Member'}
+                </h2>
+                <button
+                  onClick={handleCancelForm}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {/* Name Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="Enter member name"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Amount Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                  <input
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    placeholder="Enter amount"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Color Selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Avatar Color</label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {colors.map((color) => (
+                      <motion.button
+                        key={color}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setFormData({ ...formData, color })}
+                        className={`${color} w-10 h-10 rounded-full border-2 transition-all ${
+                          formData.color === color ? 'border-gray-800' : 'border-transparent'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleAddOrEditMember}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                >
+                  {editingMember ? 'Update Member' : 'Add Member'}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <Footer />
     </div>
   );
