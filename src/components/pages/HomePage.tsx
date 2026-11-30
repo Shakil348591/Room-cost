@@ -27,7 +27,6 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
-
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="max-w-md mx-auto space-y-6">
           {/* Total Contribution Card */}
@@ -37,7 +36,7 @@ export default function HomePage() {
             transition={{ duration: 0.6 }}
             className="bg-white rounded-2xl p-6 shadow-sm"
           >
-            <h2 className="text-sm font-medium text-gray-600 mb-4">Total Contribution</h2>
+
             <div>
               <h3 className="text-sm text-gray-500 mb-2">Available Balance</h3>
               <p className="text-4xl font-bold text-gray-800">₹{totalContribution.toLocaleString()}</p>
@@ -52,7 +51,6 @@ export default function HomePage() {
             className="space-y-4"
           >
             <h2 className="text-sm font-medium text-gray-700">Payer Amount</h2>
-            <p className="text-xs text-gray-600">Market Payment History for 6 Members</p>
 
             {/* Member Avatars */}
             <div className="flex flex-wrap gap-3 mb-4">
@@ -66,7 +64,6 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
-
             {/* Total Paid Card */}
             <div className="bg-white rounded-lg p-4 flex justify-between items-center">
               <span className="text-sm font-medium text-gray-700">Total Paid</span>
@@ -111,7 +108,6 @@ export default function HomePage() {
           </motion.div>
         </div>
       </main>
-
       <Footer />
     </div>
   );
