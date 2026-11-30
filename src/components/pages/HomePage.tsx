@@ -1,444 +1,331 @@
-// HPI 1.7-V
-import React, { useState, useEffect, useRef } from 'react';
-import { BaseCrudService } from '@/integrations';
-import { DailyHabitEntries } from '@/entities';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Calendar, Award, AlertCircle, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { TrendingUp, Users, DollarSign, ArrowRight } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import DailyEntryForm from '@/components/DailyEntryForm';
-import ProgressStats from '@/components/ProgressStats';
-import ProgressChart from '@/components/ProgressChart';
-import EntriesList from '@/components/EntriesList';
-import EntryDetailModal from '@/components/EntryDetailModal';
 import { Image } from '@/components/ui/image';
 
 export default function HomePage() {
-  // --- CANONICAL DATA SOURCES & LOGIC (PRESERVED EXACTLY) ---
-  const [entries, setEntries] = useState<DailyHabitEntries[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasSubmittedToday, setHasSubmittedToday] = useState(false);
-  const [selectedEntry, setSelectedEntry] = useState<DailyHabitEntries | null>(null);
-  const [currentStreak, setCurrentStreak] = useState(0);
-  const [longestStreak, setLongestStreak] = useState(0);
-  const [totalCleanDays, setTotalCleanDays] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    loadEntries();
-  }, []);
+  // Sample data for demonstration
+  const sampleExpenses = [
+    { id: 1, name: 'Rahul', amount: '₹600', date: '12 Nov' },
+    { id: 2, name: 'Suresh', amount: '₹550', date: '13 Nov' },
+    { id: 3, name: 'Amit', amount: '₹600', date: '14 Nov' },
+    { id: 4, name: 'Deepak', amount: '₹500', date: '15 Nov' },
+    { id: 5, name: 'Vikram', amount: '₹700', date: '16 Nov' },
+    { id: 6, name: 'Manish', amount: '₹650', date: '17 Nov' },
+  ];
 
-  const loadEntries = async () => {
-    try {
-      setIsLoading(true);
-      const result = await BaseCrudService.getAll<DailyHabitEntries>('dailyentries', {}, { limit: 1000 });
-      const sortedEntries = result.items.sort((a, b) => {
-        const dateA = new Date(a.entryDate || a._createdDate || '');
-        const dateB = new Date(b.entryDate || b._createdDate || '');
-        return dateB.getTime() - dateA.getTime();
-      });
-      setEntries(sortedEntries);
-      checkTodaySubmission(sortedEntries);
-      calculateStats(sortedEntries);
-    } catch (error) {
-      console.error('Error loading entries:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const checkTodaySubmission = (entriesList: DailyHabitEntries[]) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    const todayEntry = entriesList.find(entry => {
-      const entryDate = new Date(entry.entryDate || entry._createdDate || '');
-      entryDate.setHours(0, 0, 0, 0);
-      return entryDate.getTime() === today.getTime();
-    });
-    
-    setHasSubmittedToday(!!todayEntry);
-  };
-
-  const calculateStats = (entriesList: DailyHabitEntries[]) => {
-    if (entriesList.length === 0) {
-      setCurrentStreak(0);
-      setLongestStreak(0);
-      setTotalCleanDays(0);
-      return;
-    }
-
-    const sortedByDate = [...entriesList].sort((a, b) => {
-      const dateA = new Date(a.entryDate || a._createdDate || '');
-      const dateB = new Date(b.entryDate || b._createdDate || '');
-      return dateB.getTime() - dateA.getTime();
-    });
-
-    let current = 0;
-    let longest = 0;
-    let temp = 0;
-    let cleanDays = 0;
-
-    for (let i = 0; i < sortedByDate.length; i++) {
-      const entry = sortedByDate[i];
-      
-      if (!entry.isRelapse) {
-        cleanDays++;
-        temp++;
-        if (temp > longest) {
-          longest = temp;
-        }
-      } else {
-        temp = 0;
-      }
-    }
-
-    for (let i = 0; i < sortedByDate.length; i++) {
-      const entry = sortedByDate[i];
-      if (!entry.isRelapse) {
-        current++;
-      } else {
-        break;
-      }
-    }
-
-    setCurrentStreak(current);
-    setLongestStreak(longest);
-    setTotalCleanDays(cleanDays);
-  };
-
-  const handleEntrySubmit = async (isRelapse: boolean, notes: string, mood: string, trigger: string) => {
-    const newEntry: DailyHabitEntries = {
-      _id: crypto.randomUUID(),
-      entryDate: new Date().toISOString(),
-      isRelapse,
-      dailyNotes: notes,
-      dayCount: currentStreak + (isRelapse ? 0 : 1),
-      moodDescription: mood,
-      triggerIdentified: trigger
-    };
-
-    try {
-      await BaseCrudService.create('dailyentries', newEntry);
-      await loadEntries();
-    } catch (error) {
-      console.error('Error creating entry:', error);
-    }
-  };
-  // --- END CANONICAL DATA SOURCES ---
-
-  // --- ANIMATION & LAYOUT REFS ---
-  const heroRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"]
-  });
-  
-  const yImage1 = useTransform(heroScroll, [0, 1], [0, 150]);
-  const yImage2 = useTransform(heroScroll, [0, 1], [0, -100]);
-  const opacityText = useTransform(heroScroll, [0, 0.5], [1, 0]);
+  const totalContribution = 3230;
+  const totalPaid = 4100;
+  const totalCost = 1595;
 
   return (
-    <div className="min-h-screen bg-background text-primary selection:bg-primary selection:text-background font-paragraph overflow-clip">
+    <div className="min-h-screen bg-background text-primary selection:bg-primary selection:text-background font-paragraph">
       <Header />
-      
+
       <main className="w-full flex flex-col">
-        
-        {/* 
-          HERO SECTION 
-          Inspired by the provided image: Massive typography, editorial split layout, 
-          generous negative space, and structural image placement.
-        */}
-        <section ref={heroRef} className="relative w-full min-h-[90vh] pt-32 pb-24 flex flex-col justify-between">
+        {/* HERO SECTION - Inspired by the expense tracker design */}
+        <section className="relative w-full min-h-[85vh] pt-20 pb-16 flex flex-col justify-between overflow-hidden">
           <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16 z-10">
-            <motion.h1 
-              style={{ opacity: opacityText }}
-              className="font-heading text-[12vw] leading-[0.85] tracking-tighter text-primary mb-16"
-            >
-              Build Your<br />Strength
-            </motion.h1>
-          </div>
-
-          <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-16 items-end">
-            {/* Left Content Column */}
-            <div className="lg:col-span-4 space-y-12 pb-12">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-              >
-                <p className="text-xl lg:text-2xl leading-relaxed max-w-md">
-                  Track your daily progress and build lasting habits. Record your journey, understand your patterns, and celebrate your victories.
-                </p>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4 }}
-              >
-                {!hasSubmittedToday ? (
-                  <div className="inline-flex items-center gap-4 px-6 py-4 border border-primary/30 bg-buttonbackground/50 backdrop-blur-sm">
-                    <AlertCircle className="w-5 h-5" />
-                    <span className="text-sm uppercase tracking-widest font-semibold">Today's entry pending</span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-4 px-6 py-4 border border-primary bg-primary text-primary-foreground">
-                    <Award className="w-5 h-5" />
-                    <span className="text-sm uppercase tracking-widest font-semibold">Entry Completed</span>
-                  </div>
-                )}
-              </motion.div>
-            </div>
-
-            {/* Right Image Composition (Parallax) */}
-            <div className="lg:col-span-8 grid grid-cols-2 gap-8 relative h-[60vh] lg:h-[70vh]">
-              <motion.div 
-                style={{ y: yImage1 }}
-                className="relative w-full h-full pt-24"
-              >
-                <div className="w-full h-full overflow-hidden bg-buttonbackground">
-                  <Image
-                    src="https://static.wixstatic.com/media/848640_62326a54ad854d768d6e7248947de5b7~mv2.png?originWidth=1088&originHeight=576"
-                    alt="Discipline and Focus"
-                    className="w-full h-full object-cover grayscale contrast-125 opacity-90"
-                  />
-                </div>
-              </motion.div>
-              
-              <motion.div 
-                style={{ y: yImage2 }}
-                className="relative w-full h-[80%] mt-auto"
-              >
-                <div className="w-full h-full overflow-hidden bg-secondary">
-                  <Image
-                    src="https://static.wixstatic.com/media/848640_31ba900e78634d6fb37b0477042ee2c8~mv2.png?originWidth=1088&originHeight=576"
-                    alt="Journey of Progress"
-                    className="w-full h-full object-cover sepia-[0.3]"
-                  />
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* HAIRLINE DIVIDER */}
-        <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16">
-          <div className="w-full h-px bg-primary/20" />
-        </div>
-
-        {/* 
-          STATS OVERVIEW 
-          High contrast section to break the visual rhythm.
-        */}
-        <section className="w-full bg-secondary text-secondary-foreground py-32 relative z-20">
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
             <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
-              className="grid grid-cols-1 lg:grid-cols-4 gap-16"
+              className="max-w-3xl"
             >
-              <div className="lg:col-span-1">
-                <h2 className="font-heading text-4xl lg:text-5xl leading-tight">
-                  Your<br/>Stats
-                </h2>
-                <p className="mt-6 text-secondary-foreground/70 text-lg">
-                  Track your progress at a glance.
-                </p>
-              </div>
-              <div className="lg:col-span-3">
-                <ProgressStats
-                  currentStreak={currentStreak}
-                  longestStreak={longestStreak}
-                  totalCleanDays={totalCleanDays}
-                  totalEntries={entries.length}
-                />
-              </div>
+              <h1 className="font-heading text-6xl lg:text-8xl leading-[0.9] tracking-tighter text-primary mb-8">
+                Shared Expenses,<br />Clear Accounts
+              </h1>
+              <p className="text-xl lg:text-2xl text-primary/80 max-w-2xl leading-relaxed">
+                Track shared expenses with your roommates, manage payments, and settle accounts effortlessly. Perfect for hostels, shared apartments, and group living.
+              </p>
             </motion.div>
           </div>
+
+          {/* Main Content Grid - Inspired by the screenshot layout */}
+          <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16 mt-20">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Column - Available Balance Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.2 }}
+                className="lg:col-span-1"
+              >
+                <div className="bg-white border border-primary/10 p-8 lg:p-10">
+                  <h3 className="font-heading text-sm uppercase tracking-widest text-primary/60 mb-6">
+                    Total Contribution
+                  </h3>
+                  <div className="space-y-4">
+                    <p className="font-heading text-4xl lg:text-5xl text-primary">
+                      ₹{totalContribution.toLocaleString()}
+                    </p>
+                    <p className="text-sm text-primary/60">
+                      Available Balance across all members
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Middle Column - Payment History */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.3 }}
+                className="lg:col-span-1"
+              >
+                <div className="bg-buttonbackground/40 border border-primary/10 p-8 lg:p-10">
+                  <h3 className="font-heading text-sm uppercase tracking-widest text-primary/60 mb-6">
+                    Payment History
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-primary/10">
+                      <span className="text-sm font-semibold">6 Members</span>
+                      <span className="text-xs text-primary/60">Active</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {sampleExpenses.slice(0, 3).map((expense) => (
+                        <div
+                          key={expense.id}
+                          className="text-xs bg-primary/5 px-3 py-2 border border-primary/10"
+                        >
+                          {expense.name}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-primary/60 pt-2">
+                      +3 more members
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Right Column - Cost Summary */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.4 }}
+                className="lg:col-span-1"
+              >
+                <div className="bg-yellow-50 border border-yellow-200 p-8 lg:p-10">
+                  <h3 className="font-heading text-sm uppercase tracking-widest text-yellow-900/60 mb-6">
+                    Cost Summary
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-yellow-900/70">Total Cost</span>
+                      <span className="font-heading text-2xl text-yellow-900">
+                        ₹{totalCost.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-3 border-t border-yellow-200">
+                      <span className="text-xs text-yellow-900/60">Total Paid</span>
+                      <span className="text-sm font-semibold text-yellow-900">
+                        ₹{totalPaid.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
         </section>
 
-        {/* 
-          DAILY ACTION SECTION 
-          Editorial layout for the form or success message.
-        */}
+        {/* DIVIDER */}
+        <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16">
+          <div className="w-full h-px bg-primary/10" />
+        </div>
+
+        {/* EXPENSE BREAKDOWN SECTION */}
         <section className="w-full py-32 relative">
           <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
-              
-              {/* Sticky Section Title */}
-              <div className="lg:col-span-4 relative">
+              {/* Section Title */}
+              <div className="lg:col-span-4">
                 <div className="sticky top-32">
-                  <h2 className="font-heading text-5xl lg:text-7xl leading-none mb-6">
-                    Daily<br/>Entry
+                  <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-6">
+                    Expense<br />Breakdown
                   </h2>
                   <div className="w-12 h-px bg-primary mb-6" />
-                  <p className="text-xl max-w-sm">
-                    Record your day honestly. Track your mood, triggers, and progress.
+                  <p className="text-lg text-primary/70">
+                    Detailed view of all expenses and payments from your group.
                   </p>
                 </div>
               </div>
 
-              {/* Dynamic Content Area */}
+              {/* Expense List */}
               <div className="lg:col-span-8">
-                {!hasSubmittedToday ? (
-                  <motion.div
-                    initial={{ opacity: 0, x: 20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.8 }}
-                    className="bg-buttonbackground/30 border border-primary/10 p-8 lg:p-16"
-                  >
-                    <DailyEntryForm onSubmit={handleEntrySubmit} />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.8 }}
-                    className="h-full min-h-[60vh] relative flex flex-col items-center justify-center text-center p-16 border border-primary/10 overflow-hidden group"
-                  >
-                    <div className="absolute inset-0 z-0">
-                       <Image
-                        src="https://static.wixstatic.com/media/848640_4dffae71e18d4736a3700c37c3343e12~mv2.png?originWidth=640&originHeight=448"
-                        alt="Serenity"
-                        className="w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-1000"
-                      />
-                    </div>
-                    <div className="relative z-10 bg-background/80 backdrop-blur-md p-12 border border-primary/20">
-                      <Award className="w-16 h-16 text-primary mx-auto mb-8" />
-                      <h3 className="font-heading text-4xl lg:text-5xl mb-4">
-                        Done for Today
-                      </h3>
-                      <p className="text-lg max-w-md mx-auto">
-                        Your entry has been recorded. Rest and prepare for tomorrow.
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* VISUAL BREATHER */}
-        <section className="w-full h-[80vh] relative overflow-hidden">
-           <motion.div 
-             initial={{ scale: 1.1 }}
-             whileInView={{ scale: 1 }}
-             viewport={{ once: true }}
-             transition={{ duration: 1.5, ease: "easeOut" }}
-             className="w-full h-full"
-           >
-             <Image
-                src="https://static.wixstatic.com/media/848640_cbd013ff92bd4afabd697bd6d613fc6a~mv2.png?originWidth=1920&originHeight=1280"
-                alt="Atmospheric landscape"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-primary/20 mix-blend-multiply" />
-           </motion.div>
-        </section>
-
-        {/* 
-          PREMIUM PROGRESS VISUALIZATION 
-          Rendered conditionally via CSS to prevent hook crashes if data is empty,
-          though the original logic wrapped the whole section. We will wrap the content
-          but keep the section structure for layout consistency.
-        */}
-        <section className={`w-full py-40 bg-gradient-to-b from-background via-buttonbackground/30 to-background ${entries.length === 0 ? 'hidden' : 'block'}`}>
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8 }}
-            >
-              <div className="flex flex-col lg:flex-row justify-between items-end mb-20 border-b border-primary/20 pb-12">
-                <div>
-                  <h2 className="font-heading text-6xl lg:text-7xl mb-6 leading-tight">
-                    Progress<br/>Chart
-                  </h2>
-                  <p className="text-xl max-w-lg text-primary/80">
-                    Visualize your streaks and track your consistency over time.
-                  </p>
-                </div>
-              </div>
-              
-              <ProgressChart entries={entries} />
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 
-          ENTRIES ARCHIVE 
-        */}
-        <section className={`w-full py-32 ${entries.length === 0 ? 'hidden' : 'block'}`}>
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
-              <div className="lg:col-span-3">
-                <div className="sticky top-32">
-                  <h2 className="font-heading text-4xl lg:text-5xl mb-6">
-                    All<br/>Entries
-                  </h2>
-                  <p className="text-lg opacity-70">
-                    View all your recorded days.
-                  </p>
-                </div>
-              </div>
-              <div className="lg:col-span-9">
                 <motion.div
                   initial={{ opacity: 0 }}
                   whileInView={{ opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.8 }}
+                  className="space-y-4"
                 >
-                  <EntriesList
-                    entries={entries}
-                    isLoading={isLoading}
-                    onEntryClick={setSelectedEntry}
-                  />
+                  {sampleExpenses.map((expense, index) => (
+                    <motion.div
+                      key={expense.id}
+                      initial={{ opacity: 0, x: 20 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.6, delay: index * 0.1 }}
+                      className="flex items-center justify-between p-6 border border-primary/10 hover:border-primary/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Users className="w-6 h-6 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-primary">{expense.name}</p>
+                          <p className="text-sm text-primary/60">{expense.date}</p>
+                        </div>
+                      </div>
+                      <p className="font-heading text-xl text-primary">{expense.amount}</p>
+                    </motion.div>
+                  ))}
                 </motion.div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 
-          EMPTY STATE 
-          Shown only when no entries exist and not loading.
-        */}
-        {!isLoading && entries.length === 0 && (
-          <section className="w-full py-40 flex items-center justify-center">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center max-w-2xl px-8"
+        {/* STATS SECTION */}
+        <section className="w-full bg-secondary text-secondary-foreground py-32">
+          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-100px' }}
+              transition={{ duration: 0.8 }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-12"
             >
-              <div className="w-24 h-24 mx-auto border border-primary rounded-full flex items-center justify-center mb-8">
-                <Calendar className="w-10 h-10 text-primary" />
+              {/* Stat 1 */}
+              <div className="text-center">
+                <div className="flex justify-center mb-6">
+                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                    <Users className="w-8 h-8 text-secondary-foreground" />
+                  </div>
+                </div>
+                <p className="font-heading text-5xl mb-3">6</p>
+                <p className="text-lg text-secondary-foreground/80">Active Members</p>
               </div>
-              <h3 className="font-heading text-5xl mb-6">
-                No Entries Yet
-              </h3>
-              <p className="text-xl opacity-80">
-                Start your journey by submitting your first entry above.
-              </p>
-            </motion.div>
-          </section>
-        )}
 
+              {/* Stat 2 */}
+              <div className="text-center">
+                <div className="flex justify-center mb-6">
+                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                    <DollarSign className="w-8 h-8 text-secondary-foreground" />
+                  </div>
+                </div>
+                <p className="font-heading text-5xl mb-3">₹{totalCost.toLocaleString()}</p>
+                <p className="text-lg text-secondary-foreground/80">Total Expenses</p>
+              </div>
+
+              {/* Stat 3 */}
+              <div className="text-center">
+                <div className="flex justify-center mb-6">
+                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                    <TrendingUp className="w-8 h-8 text-secondary-foreground" />
+                  </div>
+                </div>
+                <p className="font-heading text-5xl mb-3">₹{(totalCost / 6).toFixed(0)}</p>
+                <p className="text-lg text-secondary-foreground/80">Per Person Average</p>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* CTA SECTION */}
+        <section className="w-full py-32 relative">
+          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+              className="text-center max-w-3xl mx-auto"
+            >
+              <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-8">
+                Ready to Simplify<br />Your Shared Expenses?
+              </h2>
+              <p className="text-xl text-primary/70 mb-12">
+                Start tracking expenses with your group today. No more confusion about who owes whom.
+              </p>
+              <motion.button
+                whileHover={{ x: 8 }}
+                className="inline-flex items-center gap-3 px-8 py-4 bg-primary text-primary-foreground font-semibold border border-primary hover:bg-primary/90 transition-colors"
+              >
+                Get Started
+                <ArrowRight className="w-5 h-5" />
+              </motion.button>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* FEATURES SECTION */}
+        <section className="w-full bg-buttonbackground/20 py-32">
+          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+              className="mb-16"
+            >
+              <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-6">
+                Key Features
+              </h2>
+              <div className="w-12 h-px bg-primary" />
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[
+                {
+                  title: 'Real-time Tracking',
+                  description: 'Add expenses instantly and see balances update in real-time across all members.',
+                },
+                {
+                  title: 'Payment History',
+                  description: 'Complete record of all payments and expenses with dates and member details.',
+                },
+                {
+                  title: 'Settlement Made Easy',
+                  description: 'Clear calculations show exactly who owes whom and how much.',
+                },
+                {
+                  title: 'Multiple Members',
+                  description: 'Support for unlimited group members in your shared expense tracking.',
+                },
+                {
+                  title: 'Cost Breakdown',
+                  description: 'Detailed breakdown of total costs and per-person averages.',
+                },
+                {
+                  title: 'Simple Interface',
+                  description: 'Intuitive design makes it easy for anyone to use without learning curve.',
+                },
+              ].map((feature, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6, delay: index * 0.1 }}
+                  className="p-8 border border-primary/10 hover:border-primary/30 transition-colors"
+                >
+                  <h3 className="font-heading text-xl mb-4 text-primary">{feature.title}</h3>
+                  <p className="text-primary/70">{feature.description}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       <Footer />
-
-      {selectedEntry && (
-        <EntryDetailModal
-          entry={selectedEntry}
-          onClose={() => setSelectedEntry(null)}
-        />
-      )}
     </div>
   );
 }
