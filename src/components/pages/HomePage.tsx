@@ -23,48 +23,47 @@ export default function HomePage() {
   const totalCost = 1595;
 
   return (
-    <div className="min-h-screen bg-background text-primary selection:bg-primary selection:text-background font-paragraph">
+    <div className="min-h-screen bg-background text-primary selection:bg-primary selection:text-background font-paragraph flex flex-col">
       <Header />
 
-      <main className="w-full flex flex-col">
-        {/* HERO SECTION - Inspired by the expense tracker design */}
-        <section className="relative w-full min-h-[85vh] pt-20 pb-16 flex flex-col justify-between overflow-hidden">
-          <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16 z-10">
+      {/* Main Layout Container */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        {/* Fixed Background Section - Left Side (Desktop) / Top (Mobile) */}
+        <div className="w-full lg:w-1/2 lg:h-screen lg:overflow-hidden flex flex-col justify-between p-6 sm:p-8 lg:p-12 lg:fixed lg:left-0 lg:top-16">
+          {/* Header Content */}
+          <div className="flex flex-col justify-between h-full">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
-              className="max-w-3xl"
+              className="max-w-2xl"
             >
-              <h1 className="font-heading text-6xl lg:text-8xl leading-[0.9] tracking-tighter text-primary mb-8">
+              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl leading-[0.9] tracking-tighter text-primary mb-4 sm:mb-6">
                 Shared Expenses,<br />Clear Accounts
               </h1>
-              <p className="text-xl lg:text-2xl text-primary/80 max-w-2xl leading-relaxed">
-                Track shared expenses with your roommates, manage payments, and settle accounts effortlessly. Perfect for hostels, shared apartments, and group living.
+              <p className="text-base sm:text-lg lg:text-xl text-primary/80 max-w-xl leading-relaxed">
+                Track shared expenses with your roommates, manage payments, and settle accounts effortlessly.
               </p>
             </motion.div>
-          </div>
 
-          {/* Main Content Grid - Inspired by the screenshot layout */}
-          <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16 mt-20">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Stats Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-8 sm:mt-12 lg:mt-0">
               {/* Left Column - Available Balance Card */}
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.2 }}
-                className="lg:col-span-1"
               >
-                <div className="bg-white border border-primary/10 p-8 lg:p-10">
-                  <h3 className="font-heading text-sm uppercase tracking-widest text-primary/60 mb-6">
+                <div className="bg-white border border-primary/10 p-4 sm:p-6">
+                  <h3 className="font-heading text-xs uppercase tracking-widest text-primary/60 mb-3">
                     Total Contribution
                   </h3>
-                  <div className="space-y-4">
-                    <p className="font-heading text-4xl lg:text-5xl text-primary">
+                  <div className="space-y-2">
+                    <p className="font-heading text-2xl sm:text-3xl text-primary">
                       ₹{totalContribution.toLocaleString()}
                     </p>
-                    <p className="text-sm text-primary/60">
-                      Available Balance across all members
+                    <p className="text-xs sm:text-sm text-primary/60">
+                      Available Balance
                     </p>
                   </div>
                 </div>
@@ -75,30 +74,26 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.3 }}
-                className="lg:col-span-1"
               >
-                <div className="bg-buttonbackground/40 border border-primary/10 p-8 lg:p-10">
-                  <h3 className="font-heading text-sm uppercase tracking-widest text-primary/60 mb-6">
+                <div className="bg-buttonbackground/40 border border-primary/10 p-4 sm:p-6">
+                  <h3 className="font-heading text-xs uppercase tracking-widest text-primary/60 mb-3">
                     Payment History
                   </h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between pb-3 border-b border-primary/10">
-                      <span className="text-sm font-semibold">6 Members</span>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-primary/10">
+                      <span className="text-xs font-semibold">6 Members</span>
                       <span className="text-xs text-primary/60">Active</span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {sampleExpenses.slice(0, 3).map((expense) => (
+                    <div className="flex flex-wrap gap-1">
+                      {sampleExpenses.slice(0, 2).map((expense) => (
                         <div
                           key={expense.id}
-                          className="text-xs bg-primary/5 px-3 py-2 border border-primary/10"
+                          className="text-xs bg-primary/5 px-2 py-1 border border-primary/10"
                         >
                           {expense.name}
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-primary/60 pt-2">
-                      +3 more members
-                    </p>
                   </div>
                 </div>
               </motion.div>
@@ -108,22 +103,22 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.4 }}
-                className="lg:col-span-1"
+                className="sm:col-span-2"
               >
-                <div className="bg-yellow-50 border border-yellow-200 p-8 lg:p-10">
-                  <h3 className="font-heading text-sm uppercase tracking-widest text-yellow-900/60 mb-6">
+                <div className="bg-yellow-50 border border-yellow-200 p-4 sm:p-6">
+                  <h3 className="font-heading text-xs uppercase tracking-widest text-yellow-900/60 mb-3">
                     Cost Summary
                   </h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-yellow-900/70">Total Cost</span>
-                      <span className="font-heading text-2xl text-yellow-900">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-xs text-yellow-900/70 block mb-1">Total Cost</span>
+                      <span className="font-heading text-xl sm:text-2xl text-yellow-900">
                         ₹{totalCost.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between pt-3 border-t border-yellow-200">
-                      <span className="text-xs text-yellow-900/60">Total Paid</span>
-                      <span className="text-sm font-semibold text-yellow-900">
+                    <div>
+                      <span className="text-xs text-yellow-900/60 block mb-1">Total Paid</span>
+                      <span className="text-sm sm:text-base font-semibold text-yellow-900">
                         ₹{totalPaid.toLocaleString()}
                       </span>
                     </div>
@@ -132,38 +127,37 @@ export default function HomePage() {
               </motion.div>
             </div>
           </div>
-        </section>
-
-        {/* DIVIDER */}
-        <div className="w-full max-w-[120rem] mx-auto px-8 lg:px-16">
-          <div className="w-full h-px bg-primary/10" />
         </div>
 
-        {/* EXPENSE BREAKDOWN SECTION */}
-        <section className="w-full py-32 relative">
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
-              {/* Section Title */}
-              <div className="lg:col-span-4">
-                <div className="sticky top-32">
-                  <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-6">
+        {/* Scrollable Content Section - Right Side (Desktop) / Bottom (Mobile) */}
+        <div className="w-full lg:w-1/2 lg:h-screen lg:overflow-y-auto lg:ml-auto">
+          <div className="w-full lg:min-h-screen flex flex-col">
+            {/* EXPENSE BREAKDOWN SECTION */}
+            <section className="w-full py-12 sm:py-16 lg:py-20 px-6 sm:px-8 lg:px-12">
+              <div className="max-w-2xl">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.8 }}
+                  className="mb-8 sm:mb-12"
+                >
+                  <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl leading-tight mb-4">
                     Expense<br />Breakdown
                   </h2>
-                  <div className="w-12 h-px bg-primary mb-6" />
-                  <p className="text-lg text-primary/70">
+                  <div className="w-12 h-px bg-primary mb-4" />
+                  <p className="text-base sm:text-lg text-primary/70">
                     Detailed view of all expenses and payments from your group.
                   </p>
-                </div>
-              </div>
+                </motion.div>
 
-              {/* Expense List */}
-              <div className="lg:col-span-8">
+                {/* Expense List */}
                 <motion.div
                   initial={{ opacity: 0 }}
                   whileInView={{ opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.8 }}
-                  className="space-y-4"
+                  className="space-y-3 sm:space-y-4"
                 >
                   {sampleExpenses.map((expense, index) => (
                     <motion.div
@@ -172,158 +166,155 @@ export default function HomePage() {
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.6, delay: index * 0.1 }}
-                      className="flex items-center justify-between p-6 border border-primary/10 hover:border-primary/30 transition-colors"
+                      className="flex items-center justify-between p-4 sm:p-5 border border-primary/10 hover:border-primary/30 transition-colors"
                     >
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Users className="w-6 h-6 text-primary" />
+                      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <Users className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                         </div>
-                        <div>
-                          <p className="font-semibold text-primary">{expense.name}</p>
-                          <p className="text-sm text-primary/60">{expense.date}</p>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-primary text-sm sm:text-base truncate">{expense.name}</p>
+                          <p className="text-xs sm:text-sm text-primary/60">{expense.date}</p>
                         </div>
                       </div>
-                      <p className="font-heading text-xl text-primary">{expense.amount}</p>
+                      <p className="font-heading text-lg sm:text-xl text-primary flex-shrink-0 ml-2">{expense.amount}</p>
                     </motion.div>
                   ))}
                 </motion.div>
               </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        {/* STATS SECTION */}
-        <section className="w-full bg-secondary text-secondary-foreground py-32">
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-100px' }}
-              transition={{ duration: 0.8 }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-12"
-            >
-              {/* Stat 1 */}
-              <div className="text-center">
-                <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
-                    <Users className="w-8 h-8 text-secondary-foreground" />
-                  </div>
-                </div>
-                <p className="font-heading text-5xl mb-3">6</p>
-                <p className="text-lg text-secondary-foreground/80">Active Members</p>
-              </div>
-
-              {/* Stat 2 */}
-              <div className="text-center">
-                <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
-                    <DollarSign className="w-8 h-8 text-secondary-foreground" />
-                  </div>
-                </div>
-                <p className="font-heading text-5xl mb-3">₹{totalCost.toLocaleString()}</p>
-                <p className="text-lg text-secondary-foreground/80">Total Expenses</p>
-              </div>
-
-              {/* Stat 3 */}
-              <div className="text-center">
-                <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
-                    <TrendingUp className="w-8 h-8 text-secondary-foreground" />
-                  </div>
-                </div>
-                <p className="font-heading text-5xl mb-3">₹{(totalCost / 6).toFixed(0)}</p>
-                <p className="text-lg text-secondary-foreground/80">Per Person Average</p>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* CTA SECTION */}
-        <section className="w-full py-32 relative">
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="text-center max-w-3xl mx-auto"
-            >
-              <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-8">
-                Ready to Simplify<br />Your Shared Expenses?
-              </h2>
-              <p className="text-xl text-primary/70 mb-12">
-                Start tracking expenses with your group today. No more confusion about who owes whom.
-              </p>
-              <motion.button
-                whileHover={{ x: 8 }}
-                className="inline-flex items-center gap-3 px-8 py-4 bg-primary text-primary-foreground font-semibold border border-primary hover:bg-primary/90 transition-colors"
+            {/* STATS SECTION */}
+            <section className="w-full bg-secondary text-secondary-foreground py-12 sm:py-16 lg:py-20 px-6 sm:px-8 lg:px-12">
+              <motion.div
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-100px' }}
+                transition={{ duration: 0.8 }}
+                className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 max-w-2xl"
               >
-                Get Started
-                <ArrowRight className="w-5 h-5" />
-              </motion.button>
-            </motion.div>
-          </div>
-        </section>
+                {/* Stat 1 */}
+                <div className="text-center sm:text-left">
+                  <div className="flex sm:justify-start mb-4">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                      <Users className="w-6 h-6 sm:w-7 sm:h-7 text-secondary-foreground" />
+                    </div>
+                  </div>
+                  <p className="font-heading text-3xl sm:text-4xl mb-2">6</p>
+                  <p className="text-sm sm:text-base text-secondary-foreground/80">Active Members</p>
+                </div>
 
-        {/* FEATURES SECTION */}
-        <section className="w-full bg-buttonbackground/20 py-32">
-          <div className="max-w-[120rem] mx-auto px-8 lg:px-16">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="mb-16"
-            >
-              <h2 className="font-heading text-5xl lg:text-6xl leading-tight mb-6">
-                Key Features
-              </h2>
-              <div className="w-12 h-px bg-primary" />
-            </motion.div>
+                {/* Stat 2 */}
+                <div className="text-center sm:text-left">
+                  <div className="flex sm:justify-start mb-4">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                      <DollarSign className="w-6 h-6 sm:w-7 sm:h-7 text-secondary-foreground" />
+                    </div>
+                  </div>
+                  <p className="font-heading text-3xl sm:text-4xl mb-2">₹{totalCost.toLocaleString()}</p>
+                  <p className="text-sm sm:text-base text-secondary-foreground/80">Total Expenses</p>
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {[
-                {
-                  title: 'Real-time Tracking',
-                  description: 'Add expenses instantly and see balances update in real-time across all members.',
-                },
-                {
-                  title: 'Payment History',
-                  description: 'Complete record of all payments and expenses with dates and member details.',
-                },
-                {
-                  title: 'Settlement Made Easy',
-                  description: 'Clear calculations show exactly who owes whom and how much.',
-                },
-                {
-                  title: 'Multiple Members',
-                  description: 'Support for unlimited group members in your shared expense tracking.',
-                },
-                {
-                  title: 'Cost Breakdown',
-                  description: 'Detailed breakdown of total costs and per-person averages.',
-                },
-                {
-                  title: 'Simple Interface',
-                  description: 'Intuitive design makes it easy for anyone to use without learning curve.',
-                },
-              ].map((feature, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className="p-8 border border-primary/10 hover:border-primary/30 transition-colors"
+                {/* Stat 3 */}
+                <div className="text-center sm:text-left">
+                  <div className="flex sm:justify-start mb-4">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-secondary-foreground/10 flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 sm:w-7 sm:h-7 text-secondary-foreground" />
+                    </div>
+                  </div>
+                  <p className="font-heading text-3xl sm:text-4xl mb-2">₹{(totalCost / 6).toFixed(0)}</p>
+                  <p className="text-sm sm:text-base text-secondary-foreground/80">Per Person Average</p>
+                </div>
+              </motion.div>
+            </section>
+
+            {/* CTA SECTION */}
+            <section className="w-full py-12 sm:py-16 lg:py-20 px-6 sm:px-8 lg:px-12">
+              <motion.div
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+                className="text-center max-w-2xl"
+              >
+                <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl leading-tight mb-4 sm:mb-6">
+                  Ready to Simplify<br />Your Shared Expenses?
+                </h2>
+                <p className="text-base sm:text-lg text-primary/70 mb-8">
+                  Start tracking expenses with your group today.
+                </p>
+                <motion.button
+                  whileHover={{ x: 8 }}
+                  className="inline-flex items-center gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-primary text-primary-foreground font-semibold border border-primary hover:bg-primary/90 transition-colors text-sm sm:text-base"
                 >
-                  <h3 className="font-heading text-xl mb-4 text-primary">{feature.title}</h3>
-                  <p className="text-primary/70">{feature.description}</p>
-                </motion.div>
-              ))}
-            </div>
+                  Get Started
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </motion.button>
+              </motion.div>
+            </section>
+
+            {/* FEATURES SECTION */}
+            <section className="w-full bg-buttonbackground/20 py-12 sm:py-16 lg:py-20 px-6 sm:px-8 lg:px-12">
+              <motion.div
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+                className="mb-8 sm:mb-12"
+              >
+                <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl leading-tight mb-4">
+                  Key Features
+                </h2>
+                <div className="w-12 h-px bg-primary" />
+              </motion.div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-2xl">
+                {[
+                  {
+                    title: 'Real-time Tracking',
+                    description: 'Add expenses instantly and see balances update in real-time across all members.',
+                  },
+                  {
+                    title: 'Payment History',
+                    description: 'Complete record of all payments and expenses with dates and member details.',
+                  },
+                  {
+                    title: 'Settlement Made Easy',
+                    description: 'Clear calculations show exactly who owes whom and how much.',
+                  },
+                  {
+                    title: 'Multiple Members',
+                    description: 'Support for unlimited group members in your shared expense tracking.',
+                  },
+                  {
+                    title: 'Cost Breakdown',
+                    description: 'Detailed breakdown of total costs and per-person averages.',
+                  },
+                  {
+                    title: 'Simple Interface',
+                    description: 'Intuitive design makes it easy for anyone to use without learning curve.',
+                  },
+                ].map((feature, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: index * 0.1 }}
+                    className="p-4 sm:p-6 border border-primary/10 hover:border-primary/30 transition-colors"
+                  >
+                    <h3 className="font-heading text-base sm:text-lg mb-3 text-primary">{feature.title}</h3>
+                    <p className="text-sm sm:text-base text-primary/70">{feature.description}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </section>
+
+            {/* Footer Spacing */}
+            <div className="h-12 sm:h-16" />
           </div>
-        </section>
-      </main>
+        </div>
+      </div>
 
       <Footer />
     </div>
