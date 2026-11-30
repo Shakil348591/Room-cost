@@ -1,117 +1,161 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { BaseCrudService } from '@/integrations';
 
 export interface Member {
-  id: number;
+  _id: string;
   name: string;
   amount: number;
   avatar: string;
   color: string;
+  email?: string;
+  isActive?: boolean;
 }
 
 export interface CostEntry {
-  id: number;
-  date: string;
+  _id: string;
+  transactionDate?: string;
   buyer: string;
   amount: number;
   reason: string;
+  category?: string;
+  currency?: string;
 }
 
 interface AppStore {
   members: Member[];
   costHistory: CostEntry[];
-  addMember: (member: Member) => void;
-  editMember: (id: number, member: Partial<Member>) => void;
-  deleteMember: (id: number) => void;
-  addCostEntry: (entry: CostEntry) => void;
-  deleteCostEntry: (id: number) => void;
-  resetAll: () => void;
+  isLoading: boolean;
+  addMember: (member: Omit<Member, '_id'>) => Promise<void>;
+  editMember: (_id: string, member: Partial<Member>) => Promise<void>;
+  deleteMember: (_id: string) => Promise<void>;
+  addCostEntry: (entry: Omit<CostEntry, '_id'>) => Promise<void>;
+  deleteCostEntry: (_id: string) => Promise<void>;
+  loadMembers: () => Promise<void>;
+  loadCostHistory: () => Promise<void>;
   getTotalContribution: () => number;
   getTotalPaid: () => number;
   getTotalCost: () => number;
-  updateMemberAmount: (id: number, amount: number) => void;
+  updateMemberAmount: (_id: string, amount: number) => Promise<void>;
 }
 
-const initialMembers: Member[] = [
-  { id: 1, name: 'Rahul', amount: 600, avatar: 'R', color: 'bg-orange-400' },
-  { id: 2, name: 'Suresh', amount: 550, avatar: 'S', color: 'bg-amber-400' },
-  { id: 3, name: 'Amit', amount: 600, avatar: 'A', color: 'bg-blue-600' },
-  { id: 4, name: 'Deepak', amount: 500, avatar: 'D', color: 'bg-gray-600' },
-  { id: 5, name: 'Vikram', amount: 700, avatar: 'V', color: 'bg-gray-700' },
-  { id: 6, name: 'Manish', amount: 650, avatar: 'M', color: 'bg-orange-600' },
-];
+export const useAppStore = create<AppStore>((set, get) => ({
+  members: [],
+  costHistory: [],
+  isLoading: false,
 
-const initialCostHistory: CostEntry[] = [
-  { id: 1, date: '12 Nov', buyer: 'Rahul', amount: 675, reason: 'Groceries' },
-  { id: 2, date: '13 Nov', buyer: 'Suresh', amount: 445, reason: 'Utilities' },
-  { id: 3, date: '14 Nov', buyer: 'Deepak', amount: 320, reason: 'Rent' },
-];
-
-export const useAppStore = create<AppStore>()(
-  persist(
-    (set, get) => ({
-      members: initialMembers,
-      costHistory: initialCostHistory,
-
-      addMember: (member) =>
-        set((state) => ({
-          members: [...state.members, member],
-        })),
-
-      editMember: (id, updates) =>
-        set((state) => ({
-          members: state.members.map((m) =>
-            m.id === id ? { ...m, ...updates } : m
-          ),
-        })),
-
-      deleteMember: (id) =>
-        set((state) => ({
-          members: state.members.filter((m) => m.id !== id),
-        })),
-
-      addCostEntry: (entry) =>
-        set((state) => ({
-          costHistory: [entry, ...state.costHistory],
-        })),
-
-      deleteCostEntry: (id) =>
-        set((state) => ({
-          costHistory: state.costHistory.filter((c) => c.id !== id),
-        })),
-
-      resetAll: () =>
-        set(() => ({
-          members: [],
-          costHistory: [],
-        })),
-
-      getTotalContribution: () => {
-        const state = get();
-        return state.members.reduce((sum, m) => sum + m.amount, 0);
-      },
-
-      getTotalPaid: () => {
-        const state = get();
-        return state.members.reduce((sum, m) => sum + m.amount, 0);
-      },
-
-      getTotalCost: () => {
-        const state = get();
-        return state.costHistory.reduce((sum, c) => sum + c.amount, 0);
-      },
-
-      updateMemberAmount: (id, amount) =>
-        set((state) => (
-          {
-            members: state.members.map((m) =>
-              m.id === id ? { ...m, amount: m.amount + amount } : m
-            ),
-          }
-        )),
-    }),
-    {
-      name: 'app-store',
+  loadMembers: async () => {
+    try {
+      set({ isLoading: true });
+      const result = await BaseCrudService.getAll<Member>('members');
+      set({ members: result.items || [] });
+    } catch (error) {
+      console.error('Error loading members:', error);
+      set({ members: [] });
+    } finally {
+      set({ isLoading: false });
     }
-  )
-);
+  },
+
+  loadCostHistory: async () => {
+    try {
+      set({ isLoading: true });
+      const result = await BaseCrudService.getAll<CostEntry>('costhistory');
+      set({ costHistory: result.items || [] });
+    } catch (error) {
+      console.error('Error loading cost history:', error);
+      set({ costHistory: [] });
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  addMember: async (member) => {
+    try {
+      const newMember = {
+        ...member,
+        _id: crypto.randomUUID(),
+      };
+      await BaseCrudService.create('members', newMember);
+      // Reload members to get real-time sync
+      await get().loadMembers();
+    } catch (error) {
+      console.error('Error adding member:', error);
+    }
+  },
+
+  editMember: async (_id, updates) => {
+    try {
+      await BaseCrudService.update('members', { _id, ...updates });
+      // Reload members to get real-time sync
+      await get().loadMembers();
+    } catch (error) {
+      console.error('Error editing member:', error);
+    }
+  },
+
+  deleteMember: async (_id) => {
+    try {
+      await BaseCrudService.delete('members', _id);
+      // Reload members to get real-time sync
+      await get().loadMembers();
+    } catch (error) {
+      console.error('Error deleting member:', error);
+    }
+  },
+
+  addCostEntry: async (entry) => {
+    try {
+      const newEntry = {
+        ...entry,
+        _id: crypto.randomUUID(),
+        transactionDate: new Date().toISOString().split('T')[0],
+      };
+      await BaseCrudService.create('costhistory', newEntry);
+      // Reload cost history to get real-time sync
+      await get().loadCostHistory();
+    } catch (error) {
+      console.error('Error adding cost entry:', error);
+    }
+  },
+
+  deleteCostEntry: async (_id) => {
+    try {
+      await BaseCrudService.delete('costhistory', _id);
+      // Reload cost history to get real-time sync
+      await get().loadCostHistory();
+    } catch (error) {
+      console.error('Error deleting cost entry:', error);
+    }
+  },
+
+  getTotalContribution: () => {
+    const state = get();
+    return state.members.reduce((sum, m) => sum + m.amount, 0);
+  },
+
+  getTotalPaid: () => {
+    const state = get();
+    return state.members.reduce((sum, m) => sum + m.amount, 0);
+  },
+
+  getTotalCost: () => {
+    const state = get();
+    return state.costHistory.reduce((sum, c) => sum + c.amount, 0);
+  },
+
+  updateMemberAmount: async (_id, amount) => {
+    try {
+      const member = get().members.find(m => m._id === _id);
+      if (member) {
+        await BaseCrudService.update('members', {
+          _id,
+          amount: member.amount + amount,
+        });
+        // Reload members to get real-time sync
+        await get().loadMembers();
+      }
+    } catch (error) {
+      console.error('Error updating member amount:', error);
+    }
+  },
+}));

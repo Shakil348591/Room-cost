@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
@@ -6,29 +6,37 @@ import Footer from '@/components/Footer';
 import { useAppStore } from '@/store/appStore';
 
 export default function HomePage() {
-  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount } = useAppStore();
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, loadMembers, loadCostHistory } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
 
+  // Load data on component mount
+  useEffect(() => {
+    loadMembers();
+    loadCostHistory();
+  }, []);
+
   const totalContribution = getTotalContribution();
   const totalPaid = getTotalContribution();
   const totalCost = getTotalCost();
 
-  const handleAddCost = () => {
+  const handleAddCost = async () => {
     if (formData.memberId && formData.amount && formData.reason) {
-      const member = members.find(m => m.id === parseInt(formData.memberId));
+      const member = members.find(m => m._id === formData.memberId);
       const amount = parseInt(formData.amount);
-      const newEntry = {
-        id: Math.max(...costHistory.map(c => c.id), 0) + 1,
-        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      
+      // Add cost entry to CMS
+      await addCostEntry({
         buyer: member.name,
         amount: amount,
         reason: formData.reason,
-      };
-      addCostEntry(newEntry);
-      updateMemberAmount(parseInt(formData.memberId), amount);
+      });
+      
+      // Update member amount in CMS
+      await updateMemberAmount(formData.memberId, amount);
+      
       setFormData({ memberId: '', amount: '', reason: '' });
       setIsModalOpen(false);
     }
@@ -64,7 +72,7 @@ export default function HomePage() {
             {/* Member Avatars */}
             <div className="flex flex-wrap gap-3 mb-4">
               {members.map((member) => (
-                <div key={member.id} className="flex flex-col items-center">
+                <div key={member._id} className="flex flex-col items-center">
                   <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm mb-1`}>
                     {member.avatar}
                   </div>
@@ -95,13 +103,13 @@ export default function HomePage() {
             <div className="space-y-3">
               {costHistory.map((item) => (
                 <motion.div
-                  key={item.id}
+                  key={item._id}
                   whileHover={{ backgroundColor: '#fef3c7' }}
                   onClick={() => setSelectedEntry(item)}
                   className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-colors"
                 >
                   <span className="text-gray-700">
-                    {item.date} • {item.buyer}
+                    {item.transactionDate} • {item.buyer}
                   </span>
                   <span className="text-gray-800 font-medium">₹{item.amount}</span>
                 </motion.div>
@@ -160,7 +168,7 @@ export default function HomePage() {
                   >
                     <option value="">Select a member</option>
                     {members.map((member) => (
-                      <option key={member.id} value={member.id}>
+                      <option key={member._id} value={member._id}>
                         {member.name}
                       </option>
                     ))}
@@ -236,7 +244,7 @@ export default function HomePage() {
               <div className="space-y-4">
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs text-gray-500 mb-1">Date</p>
-                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.date}</p>
+                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.transactionDate}</p>
                 </div>
 
                 <div className="bg-gray-50 rounded-lg p-4">

@@ -4,6 +4,29 @@
  */
 
 /**
+ * Collection ID: costhistory
+ * Interface for CostHistory
+ */
+export interface CostHistory {
+  _id: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+  /** @wixFieldType date */
+  transactionDate?: Date | string;
+  /** @wixFieldType text */
+  buyer?: string;
+  /** @wixFieldType number */
+  amount?: number;
+  /** @wixFieldType text */
+  reason?: string;
+  /** @wixFieldType text */
+  category?: string;
+  /** @wixFieldType text */
+  currency?: string;
+}
+
+
+/**
  * Collection ID: dailyentries
  * Interface for DailyHabitEntries
  */
@@ -23,4 +46,27 @@ export interface DailyHabitEntries {
   moodDescription?: string;
   /** @wixFieldType text */
   triggerIdentified?: string;
+}
+
+
+/**
+ * Collection ID: members
+ * Interface for Members
+ */
+export interface Members {
+  _id: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+  /** @wixFieldType text */
+  name?: string;
+  /** @wixFieldType number */
+  amount?: number;
+  /** @wixFieldType image - Contains image URL, render with <Image> component, NOT as text */
+  avatar?: string;
+  /** @wixFieldType text */
+  color?: string;
+  /** @wixFieldType text */
+  email?: string;
+  /** @wixFieldType boolean */
+  isActive?: boolean;
 }
