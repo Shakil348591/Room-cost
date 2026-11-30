@@ -36,6 +36,7 @@ interface AppStore {
   getTotalPaid: () => number;
   getTotalCost: () => number;
   updateMemberAmount: (_id: string, amount: number) => Promise<void>;
+  resetAll: () => Promise<void>;
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
@@ -156,6 +157,31 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
     } catch (error) {
       console.error('Error updating member amount:', error);
+    }
+  },
+
+  resetAll: async () => {
+    try {
+      set({ isLoading: true });
+      
+      // Delete all members
+      const members = get().members;
+      for (const member of members) {
+        await BaseCrudService.delete('members', member._id);
+      }
+      
+      // Delete all cost history
+      const costHistory = get().costHistory;
+      for (const entry of costHistory) {
+        await BaseCrudService.delete('costhistory', entry._id);
+      }
+      
+      // Clear the store
+      set({ members: [], costHistory: [] });
+    } catch (error) {
+      console.error('Error resetting all data:', error);
+    } finally {
+      set({ isLoading: false });
     }
   },
 }));

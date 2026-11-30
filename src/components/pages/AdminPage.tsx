@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Trash2, Plus, Edit2, X } from 'lucide-react';
 import Header from '@/components/Header';
@@ -6,27 +6,33 @@ import Footer from '@/components/Footer';
 import { useAppStore, Member } from '@/store/appStore';
 
 export default function AdminPage() {
-  const { members, resetAll, addMember, editMember, deleteMember } = useAppStore();
+  const { members, resetAll, addMember, editMember, deleteMember, loadMembers, loadCostHistory } = useAppStore();
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400' });
 
+  // Load data on component mount
+  useEffect(() => {
+    loadMembers();
+    loadCostHistory();
+  }, [loadMembers, loadCostHistory]);
+
   const colors = ['bg-orange-400', 'bg-amber-400', 'bg-blue-600', 'bg-gray-600', 'bg-gray-700', 'bg-orange-600', 'bg-red-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500'];
 
-  const handleResetAll = () => {
+  const handleResetAll = async () => {
     if (resetConfirmed) {
-      resetAll();
+      await resetAll();
       setShowConfirmReset(false);
       setResetConfirmed(false);
     }
   };
 
-  const handleAddOrEditMember = () => {
+  const handleAddOrEditMember = async () => {
     if (formData.name && formData.amount) {
       if (editingMember) {
-        editMember(editingMember.id, {
+        await editMember(editingMember._id, {
           name: formData.name,
           amount: parseInt(formData.amount),
           color: formData.color,
@@ -34,14 +40,12 @@ export default function AdminPage() {
         });
         setEditingMember(null);
       } else {
-        const newMember: Member = {
-          id: Math.max(...members.map(m => m.id), 0) + 1,
+        await addMember({
           name: formData.name,
           amount: parseInt(formData.amount),
           avatar: formData.name.charAt(0).toUpperCase(),
           color: formData.color,
-        };
-        addMember(newMember);
+        });
       }
       setFormData({ name: '', amount: '', color: 'bg-orange-400' });
       setShowMemberForm(false);
@@ -98,7 +102,7 @@ export default function AdminPage() {
               {members.length > 0 ? (
                 members.map((member) => (
                   <motion.div
-                    key={member.id}
+                    key={member._id}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 20 }}
@@ -125,7 +129,7 @@ export default function AdminPage() {
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => deleteMember(member.id)}
+                        onClick={() => deleteMember(member._id)}
                         className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
