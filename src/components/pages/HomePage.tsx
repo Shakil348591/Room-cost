@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Plus } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
@@ -14,20 +14,40 @@ export default function HomePage() {
     { id: 6, name: 'Manish', amount: 650, avatar: 'M', color: 'bg-orange-600' },
   ]);
 
-  const [costHistory] = useState([
-    { id: 1, date: '12 Nov', buyer: 'Rahul', amount: 675 },
-    { id: 2, date: '13 Nov', buyer: 'Suresh', amount: 445 },
-    { id: 3, date: '14 Nov', buyer: 'Deepak', amount: 320 },
+  const [costHistory, setCostHistory] = useState([
+    { id: 1, date: '12 Nov', buyer: 'Rahul', amount: 675, reason: 'Groceries' },
+    { id: 2, date: '13 Nov', buyer: 'Suresh', amount: 445, reason: 'Utilities' },
+    { id: 3, date: '14 Nov', buyer: 'Deepak', amount: 320, reason: 'Rent' },
   ]);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedEntry, setSelectedEntry] = useState(null);
+  const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
 
   const totalContribution = 3230;
   const totalPaid = 4100;
-  const totalCost = 1595;
+  const totalCost = costHistory.reduce((sum, item) => sum + item.amount, 0);
+
+  const handleAddCost = () => {
+    if (formData.memberId && formData.amount && formData.reason) {
+      const member = members.find(m => m.id === parseInt(formData.memberId));
+      const newEntry = {
+        id: costHistory.length + 1,
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        buyer: member.name,
+        amount: parseInt(formData.amount),
+        reason: formData.reason,
+      };
+      setCostHistory([newEntry, ...costHistory]);
+      setFormData({ memberId: '', amount: '', reason: '' });
+      setIsModalOpen(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
-      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 pb-24">
         <div className="max-w-md mx-auto space-y-6">
           {/* Total Contribution Card */}
           <motion.div
@@ -36,7 +56,6 @@ export default function HomePage() {
             transition={{ duration: 0.6 }}
             className="bg-white rounded-2xl p-6 shadow-sm"
           >
-
             <div>
               <h3 className="text-sm text-gray-500 mb-2">Available Balance</h3>
               <p className="text-4xl font-bold text-gray-800">₹{totalContribution.toLocaleString()}</p>
@@ -84,30 +103,181 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-3">
-              {costHistory.map((item, index) => (
-                <div key={item.id} className="flex items-center justify-between text-sm">
+              {costHistory.map((item) => (
+                <motion.div
+                  key={item.id}
+                  whileHover={{ backgroundColor: '#fef3c7' }}
+                  onClick={() => setSelectedEntry(item)}
+                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-colors"
+                >
                   <span className="text-gray-700">
-                    {item.date} • Bought by {item.buyer}
+                    {item.date} • {item.buyer}
                   </span>
-                  <span className={index === 0 ? 'text-gray-800 font-medium' : 'text-gray-600'}>
-                    {index === 0 ? '₹' : '+ ₹'}{item.amount}
-                  </span>
-                </div>
+                  <span className="text-gray-800 font-medium">₹{item.amount}</span>
+                </motion.div>
               ))}
             </div>
-
-            {/* Add Cost Button */}
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="mt-4 w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-full flex items-center justify-center gap-2 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Cost
-            </motion.button>
           </motion.div>
         </div>
       </main>
+
+      {/* Floating Add Cost Button */}
+      <motion.button
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setIsModalOpen(true)}
+        className="fixed bottom-8 right-8 bg-green-500 hover:bg-green-600 text-white rounded-full p-4 shadow-lg flex items-center justify-center z-40"
+      >
+        <Plus className="w-6 h-6" />
+      </motion.button>
+
+      {/* Add Cost Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-end z-50"
+            onClick={() => setIsModalOpen(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-800">Add New Cost</h2>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {/* Member Selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Who paid?</label>
+                  <select
+                    value={formData.memberId}
+                    onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  >
+                    <option value="">Select a member</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Amount Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                  <input
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    placeholder="Enter amount"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Reason Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Reason/Item</label>
+                  <input
+                    type="text"
+                    value={formData.reason}
+                    onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                    placeholder="e.g., Groceries, Utilities, Rent"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleAddCost}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                >
+                  Add Cost
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Entry Detail Modal */}
+      <AnimatePresence>
+        {selectedEntry && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={() => setSelectedEntry(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl p-6 max-w-sm mx-auto shadow-lg"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-800">Cost Details</h2>
+                <button
+                  onClick={() => setSelectedEntry(null)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs text-gray-500 mb-1">Date</p>
+                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.date}</p>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs text-gray-500 mb-1">Paid By</p>
+                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.buyer}</p>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs text-gray-500 mb-1">Amount</p>
+                  <p className="text-2xl font-bold text-green-600">₹{selectedEntry.amount}</p>
+                </div>
+
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs text-gray-500 mb-1">Reason/Item</p>
+                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.reason}</p>
+                </div>
+
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setSelectedEntry(null)}
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                >
+                  Close
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <Footer />
     </div>
   );
