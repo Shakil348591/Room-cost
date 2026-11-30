@@ -24,18 +24,30 @@ export default function HomePage() {
 
   const handleAddCost = async () => {
     if (formData.memberId && formData.amount && formData.reason) {
-      const member = members.find(m => m._id === formData.memberId);
       const amount = parseInt(formData.amount);
       
-      // Add cost entry to CMS
-      await addCostEntry({
-        buyer: member.name,
-        amount: amount,
-        reason: formData.reason,
-      });
-      
-      // Update member amount in CMS
-      await updateMemberAmount(formData.memberId, amount);
+      // Check if "From bazar money" is selected
+      if (formData.memberId === 'bazar-money') {
+        // Only add cost entry, don't update any member's balance
+        await addCostEntry({
+          buyer: 'From bazar money',
+          amount: amount,
+          reason: formData.reason,
+        });
+      } else {
+        // Regular member payment
+        const member = members.find(m => m._id === formData.memberId);
+        
+        // Add cost entry to CMS
+        await addCostEntry({
+          buyer: member.name,
+          amount: amount,
+          reason: formData.reason,
+        });
+        
+        // Update member amount in CMS
+        await updateMemberAmount(formData.memberId, amount);
+      }
       
       setFormData({ memberId: '', amount: '', reason: '' });
       setIsModalOpen(false);
@@ -119,12 +131,12 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Floating Add Cost Button */}
+      {/* Floating Add Cost Button - Moved lower */}
       <motion.button
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsModalOpen(true)}
-        className="fixed bottom-1/2 translate-y-1/2 right-8 bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 z-40 font-semibold text-sm"
+        className="fixed bottom-20 right-8 bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 z-40 font-semibold text-sm"
       >
         Add Cost
       </motion.button>
@@ -172,6 +184,7 @@ export default function HomePage() {
                         {member.name}
                       </option>
                     ))}
+                    <option value="bazar-money">From bazar money</option>
                   </select>
                 </div>
 
