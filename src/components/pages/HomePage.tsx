@@ -21,6 +21,7 @@ export default function HomePage() {
   const totalContribution = getTotalContribution();
   const totalPaid = getTotalContribution();
   const totalCost = getTotalCost();
+  const availableBalance = totalContribution - totalCost;
 
   const handleAddCost = async () => {
     if (formData.memberId && formData.amount && formData.reason) {
@@ -68,7 +69,7 @@ export default function HomePage() {
           >
             <div>
               <h3 className="text-sm text-gray-500 mb-2">Available Balance</h3>
-              <p className="text-4xl font-bold text-gray-800">₹{totalContribution.toLocaleString()}</p>
+              <p className="text-4xl font-bold text-gray-800">₹{availableBalance.toLocaleString()}</p>
             </div>
           </motion.div>
 
