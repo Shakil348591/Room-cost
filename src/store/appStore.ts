@@ -29,6 +29,7 @@ interface AppStore {
   getTotalContribution: () => number;
   getTotalPaid: () => number;
   getTotalCost: () => number;
+  updateMemberAmount: (id: number, amount: number) => void;
 }
 
 const initialMembers: Member[] = [
@@ -99,6 +100,15 @@ export const useAppStore = create<AppStore>()(
         const state = get();
         return state.costHistory.reduce((sum, c) => sum + c.amount, 0);
       },
+
+      updateMemberAmount: (id, amount) =>
+        set((state) => (
+          {
+            members: state.members.map((m) =>
+              m.id === id ? { ...m, amount: m.amount + amount } : m
+            ),
+          }
+        )),
     }),
     {
       name: 'app-store',

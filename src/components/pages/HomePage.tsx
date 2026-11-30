@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import { useAppStore } from '@/store/appStore';
 
 export default function HomePage() {
-  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost } = useAppStore();
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
@@ -19,14 +19,16 @@ export default function HomePage() {
   const handleAddCost = () => {
     if (formData.memberId && formData.amount && formData.reason) {
       const member = members.find(m => m.id === parseInt(formData.memberId));
+      const amount = parseInt(formData.amount);
       const newEntry = {
         id: Math.max(...costHistory.map(c => c.id), 0) + 1,
         date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
         buyer: member.name,
-        amount: parseInt(formData.amount),
+        amount: amount,
         reason: formData.reason,
       };
       addCostEntry(newEntry);
+      updateMemberAmount(parseInt(formData.memberId), amount);
       setFormData({ memberId: '', amount: '', reason: '' });
       setIsModalOpen(false);
     }
