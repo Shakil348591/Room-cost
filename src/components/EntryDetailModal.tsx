@@ -26,7 +26,7 @@ export default function EntryDetailModal({ entry, onClose }: EntryDetailModalPro
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-buttonbackground rounded-sm p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          className="relative bg-buttonbackground rounded-sm p-12 max-w-4xl w-full max-h-[90vh] overflow-y-auto"
         >
           <button
             onClick={onClose}
