@@ -18,6 +18,10 @@ export default function AdminPage() {
   const [editingCostEntry, setEditingCostEntry] = useState<CostEntry | null>(null);
   const [costFormData, setCostFormData] = useState({ buyer: '', amount: '', reason: '', category: '' });
 
+  // Delete confirmation states
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+  const [deletingCostEntryId, setDeletingCostEntryId] = useState<string | null>(null);
+
   // Load data on component mount
   useEffect(() => {
     loadMembers();
@@ -113,6 +117,28 @@ export default function AdminPage() {
     setCostFormData({ buyer: '', amount: '', reason: '', category: '' });
   };
 
+  const handleConfirmDeleteMember = async () => {
+    if (deletingMemberId) {
+      await deleteMember(deletingMemberId);
+      setDeletingMemberId(null);
+    }
+  };
+
+  const handleConfirmDeleteCostEntry = async () => {
+    if (deletingCostEntryId) {
+      await deleteCostEntry(deletingCostEntryId);
+      setDeletingCostEntryId(null);
+    }
+  };
+
+  const getMemberToDelete = () => {
+    return members.find(m => m._id === deletingMemberId);
+  };
+
+  const getCostEntryToDelete = () => {
+    return costHistory.find(e => e._id === deletingCostEntryId);
+  };
+
   return (
     <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
@@ -174,7 +200,7 @@ export default function AdminPage() {
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => deleteMember(member._id)}
+                        onClick={() => setDeletingMemberId(member._id)}
                         className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -254,7 +280,7 @@ export default function AdminPage() {
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => deleteCostEntry(entry._id)}
+                        onClick={() => setDeletingCostEntryId(entry._id)}
                         className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -533,6 +559,113 @@ export default function AdminPage() {
                   className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
                 >
                   {editingCostEntry ? 'Update Entry' : 'Add Entry'}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Member Confirmation Modal */}
+      <AnimatePresence>
+        {deletingMemberId && getMemberToDelete() && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={() => setDeletingMemberId(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl p-6 max-w-sm mx-auto"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+                <h2 className="text-lg font-semibold text-gray-800">Delete Member?</h2>
+              </div>
+              
+              <p className="text-gray-600 mb-2">
+                Are you sure you want to delete <span className="font-semibold">{getMemberToDelete()?.name}</span>?
+              </p>
+              <p className="text-sm text-gray-500 mb-6">
+                This action cannot be undone.
+              </p>
+
+              <div className="flex gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setDeletingMemberId(null)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Cancel
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleConfirmDeleteMember}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Delete
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Cost Entry Confirmation Modal */}
+      <AnimatePresence>
+        {deletingCostEntryId && getCostEntryToDelete() && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={() => setDeletingCostEntryId(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl p-6 max-w-sm mx-auto"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+                <h2 className="text-lg font-semibold text-gray-800">Delete Entry?</h2>
+              </div>
+              
+              <p className="text-gray-600 mb-2">
+                Are you sure you want to delete <span className="font-semibold">{getCostEntryToDelete()?.reason}</span>?
+              </p>
+              <p className="text-sm text-gray-500 mb-2">
+                Amount: ₹{getCostEntryToDelete()?.amount}
+              </p>
+              <p className="text-sm text-gray-500 mb-6">
+                This action cannot be undone.
+              </p>
+
+              <div className="flex gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setDeletingCostEntryId(null)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Cancel
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleConfirmDeleteCostEntry}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Delete
                 </motion.button>
               </div>
             </motion.div>
