@@ -117,7 +117,7 @@ export default function HomePage() {
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
-                      <p className="text-xs text-gray-600 mt-1">[₹{balanceAmount >= 0 ? '+' : ''}{balanceAmount.toFixed(0)}]</p>
+                      <p className="text-xs text-gray-600 mt-1">[₹{balanceAmount >= 0 ? '+' : ''}{balanceAmount.toFixed(2)}]</p>
                     </div>
                   </motion.div>
                 );
