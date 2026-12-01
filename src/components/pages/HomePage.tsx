@@ -6,17 +6,23 @@ import Footer from '@/components/Footer';
 import { useAppStore } from '@/store/appStore';
 
 export default function HomePage() {
-  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, loadMembers, loadCostHistory } = useAppStore();
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, loadMembers, loadCostHistory, startAutoRefresh, stopAutoRefresh } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load data on component mount
+  // Load data on component mount and start auto-refresh
   useEffect(() => {
     loadMembers();
     loadCostHistory();
+    startAutoRefresh();
+
+    // Cleanup: stop auto-refresh when component unmounts
+    return () => {
+      stopAutoRefresh();
+    };
   }, []);
 
   const totalContribution = getTotalContribution();
@@ -314,6 +320,62 @@ export default function HomePage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Real-Time Statistics Section - Above Footer */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="w-full bg-gradient-to-r from-purple-50 to-pink-50 py-8 border-t border-purple-200"
+      >
+        <div className="max-w-[100rem] mx-auto px-4 sm:px-6">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl font-heading font-bold text-gray-800 mb-2">Live Statistics</h2>
+            <p className="text-sm text-gray-600">Updates automatically every second</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+            {/* Total Paid Card */}
+            <motion.div
+              key={`total-paid-${totalPaid}`}
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.3 }}
+              className="bg-white rounded-xl p-6 shadow-sm border border-purple-100"
+            >
+              <p className="text-xs text-gray-500 mb-2 uppercase tracking-wide">Total Paid</p>
+              <p className="text-3xl font-bold text-purple-600">₹{totalPaid.toLocaleString()}</p>
+              <p className="text-xs text-gray-400 mt-2">by {members.length} members</p>
+            </motion.div>
+
+            {/* Total Cost Card */}
+            <motion.div
+              key={`total-cost-${totalCost}`}
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.3 }}
+              className="bg-white rounded-xl p-6 shadow-sm border border-red-100"
+            >
+              <p className="text-xs text-gray-500 mb-2 uppercase tracking-wide">Total Spent</p>
+              <p className="text-3xl font-bold text-red-600">₹{totalCost.toLocaleString()}</p>
+              <p className="text-xs text-gray-400 mt-2">{costHistory.length} transactions</p>
+            </motion.div>
+
+            {/* Available Balance Card */}
+            <motion.div
+              key={`balance-${availableBalance}`}
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.3 }}
+              className="bg-white rounded-xl p-6 shadow-sm border border-green-100"
+            >
+              <p className="text-xs text-gray-500 mb-2 uppercase tracking-wide">Balance</p>
+              <p className="text-3xl font-bold text-green-600">₹{availableBalance.toLocaleString()}</p>
+              <p className="text-xs text-gray-400 mt-2">remaining</p>
+            </motion.div>
+          </div>
+        </div>
+      </motion.section>
 
       <Footer />
     </div>

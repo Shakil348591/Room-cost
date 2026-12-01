@@ -25,6 +25,7 @@ interface AppStore {
   members: Member[];
   costHistory: CostEntry[];
   isLoading: boolean;
+  autoRefreshInterval: NodeJS.Timeout | null;
   addMember: (member: Omit<Member, '_id'>) => Promise<void>;
   editMember: (_id: string, member: Partial<Member>) => Promise<void>;
   deleteMember: (_id: string) => Promise<void>;
@@ -38,12 +39,15 @@ interface AppStore {
   getTotalCost: () => number;
   updateMemberAmount: (_id: string, amount: number) => Promise<void>;
   resetAll: () => Promise<void>;
+  startAutoRefresh: () => void;
+  stopAutoRefresh: () => void;
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
   members: [],
   costHistory: [],
   isLoading: false,
+  autoRefreshInterval: null,
 
   loadMembers: async () => {
     try {
@@ -214,6 +218,34 @@ export const useAppStore = create<AppStore>((set, get) => ({
       console.error('Error resetting all data:', error);
     } finally {
       set({ isLoading: false });
+    }
+  },
+
+  startAutoRefresh: () => {
+    // Clear any existing interval
+    const existingInterval = get().autoRefreshInterval;
+    if (existingInterval) {
+      clearInterval(existingInterval);
+    }
+
+    // Set up new interval to refresh every second
+    const interval = setInterval(async () => {
+      try {
+        await get().loadMembers();
+        await get().loadCostHistory();
+      } catch (error) {
+        console.error('Error in auto-refresh:', error);
+      }
+    }, 1000);
+
+    set({ autoRefreshInterval: interval });
+  },
+
+  stopAutoRefresh: () => {
+    const interval = get().autoRefreshInterval;
+    if (interval) {
+      clearInterval(interval);
+      set({ autoRefreshInterval: null });
     }
   },
 }));
