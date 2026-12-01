@@ -132,8 +132,29 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   deleteCostEntry: async (_id) => {
     try {
+      // Get the cost entry before deleting it
+      const costEntry = get().costHistory.find(e => e._id === _id);
+      
+      if (costEntry) {
+        // If buyer is not "bazar", reduce the member's amount
+        if (costEntry.buyer.toLowerCase() !== 'bazar') {
+          const member = get().members.find(m => m.name.toLowerCase() === costEntry.buyer.toLowerCase());
+          if (member) {
+            // Reduce the member's amount by the cost amount
+            await BaseCrudService.update('members', {
+              _id: member._id,
+              amount: member.amount - costEntry.amount,
+            });
+          }
+        }
+        // If buyer is "bazar", the amount is automatically added back to available balance
+        // (since it was deducted from available when the cost was added)
+      }
+      
+      // Delete the cost entry
       await BaseCrudService.delete('costhistory', _id);
-      // Reload cost history to get real-time sync
+      // Reload both members and cost history to get real-time sync
+      await get().loadMembers();
       await get().loadCostHistory();
     } catch (error) {
       console.error('Error deleting cost entry:', error);
