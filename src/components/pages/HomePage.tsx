@@ -82,23 +82,33 @@ export default function HomePage() {
           >
             <h2 className="text-sm font-medium text-gray-700">Payer Amount</h2>
 
-            {/* Member Avatars */}
-            <div className="flex flex-wrap gap-3 mb-4">
+            {/* Member Cards Grid */}
+            <div className="grid grid-cols-2 gap-4 mb-4">
               {members.map((member) => (
-                <div key={member._id} className="flex flex-col items-center">
-                  <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm mb-1`}>
+                <motion.div
+                  key={member._id}
+                  whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0,0,0,0.1)' }}
+                  className="bg-white rounded-xl p-6 shadow-md border border-gray-100 flex flex-col items-center text-center transition-all"
+                >
+                  <div className={`${member.color} w-16 h-16 rounded-full flex items-center justify-center text-white font-bold text-xl mb-3 shadow-sm`}>
                     {member.avatar}
                   </div>
-                  <p className="text-xs text-gray-700 font-medium">{member.name}</p>
-                  <p className="text-xs text-gray-600">₹{member.amount}</p>
-                </div>
+                  <p className="text-sm font-semibold text-gray-800 mb-1">{member.name}</p>
+                  <p className="text-xs text-gray-500 mb-3">Paid</p>
+                  <p className="text-xl font-bold text-green-600">₹{member.amount}</p>
+                </motion.div>
               ))}
             </div>
             {/* Total Paid Card */}
-            <div className="bg-white rounded-lg p-4 flex justify-between items-center">
-              <span className="text-sm font-medium text-gray-700">Total Paid</span>
-              <span className="text-lg font-bold text-gray-800">₹{totalPaid.toLocaleString()}</span>
-            </div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 flex justify-between items-center border border-blue-100 shadow-sm"
+            >
+              <span className="text-sm font-semibold text-gray-700">Total Paid</span>
+              <span className="text-2xl font-bold text-gray-900">₹{totalPaid.toLocaleString()}</span>
+            </motion.div>
           </motion.div>
 
           {/* Cost History Section */}
