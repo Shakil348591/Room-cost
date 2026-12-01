@@ -82,20 +82,24 @@ export default function HomePage() {
           >
             <h2 className="text-sm font-medium text-gray-700">Payer Amount</h2>
 
-            {/* Member Cards Grid */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
+            {/* Member Cards List */}
+            <div className="space-y-3 mb-4">
               {members.map((member) => (
                 <motion.div
                   key={member._id}
-                  whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0,0,0,0.1)' }}
-                  className="bg-white rounded-xl p-6 shadow-md border border-gray-100 flex flex-col items-center text-center transition-all"
+                  whileHover={{ x: 4 }}
+                  className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all"
                 >
-                  <div className={`${member.color} w-16 h-16 rounded-full flex items-center justify-center text-white font-bold text-xl mb-3 shadow-sm`}>
-                    {member.avatar}
+                  <div className="flex items-center gap-3">
+                    <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm`}>
+                      {member.avatar}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">{member.name}</p>
+                      <p className="text-xs text-gray-500">Paid</p>
+                    </div>
                   </div>
-                  <p className="text-sm font-semibold text-gray-800 mb-1">{member.name}</p>
-                  <p className="text-xs text-gray-500 mb-3">Paid</p>
-                  <p className="text-xl font-bold text-green-600">₹{member.amount}</p>
+                  <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
                 </motion.div>
               ))}
             </div>
