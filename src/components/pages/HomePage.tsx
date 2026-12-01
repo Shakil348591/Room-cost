@@ -98,7 +98,7 @@ export default function HomePage() {
             <div className="space-y-3 mb-4">
               {members.map((member) => {
                 const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
-                const balanceAmount = perPersonCost - member.amount;
+                const balanceAmount = member.amount - perPersonCost;
                 
                 return (
                   <motion.div
