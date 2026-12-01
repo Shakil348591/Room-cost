@@ -96,24 +96,32 @@ export default function HomePage() {
 
             {/* Member Cards List */}
             <div className="space-y-3 mb-4">
-              {members.map((member) => (
-                <motion.div
-                  key={member._id}
-                  whileHover={{ x: 4 }}
-                  className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm`}>
-                      {member.avatar}
+              {members.map((member) => {
+                const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
+                const balanceAmount = perPersonCost - member.amount;
+                
+                return (
+                  <motion.div
+                    key={member._id}
+                    whileHover={{ x: 4 }}
+                    className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm`}>
+                        {member.avatar}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-800">{member.name}</p>
+                        <p className="text-xs text-gray-500">Paid</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800">{member.name}</p>
-                      <p className="text-xs text-gray-500">Paid</p>
+                    <div className="text-right">
+                      <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
+                      <p className="text-xs text-gray-600 mt-1">[₹{balanceAmount.toFixed(0)}]</p>
                     </div>
-                  </div>
-                  <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
             {/* Total Paid Card */}
             <motion.div
