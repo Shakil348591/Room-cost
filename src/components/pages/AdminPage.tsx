@@ -488,7 +488,7 @@ export default function AdminPage() {
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+              className="w-full bg-white rounded-t-2xl p-6 max-w-2xl mx-auto"
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-semibold text-gray-800">
