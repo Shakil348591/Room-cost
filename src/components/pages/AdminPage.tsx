@@ -3,15 +3,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Trash2, Plus, Edit2, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { useAppStore, Member } from '@/store/appStore';
+import { useAppStore, Member, CostEntry } from '@/store/appStore';
 
 export default function AdminPage() {
-  const { members, resetAll, addMember, editMember, deleteMember, loadMembers, loadCostHistory } = useAppStore();
+  const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory } = useAppStore();
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400' });
+  
+  // Cost entry form state
+  const [showCostForm, setShowCostForm] = useState(false);
+  const [editingCostEntry, setEditingCostEntry] = useState<CostEntry | null>(null);
+  const [costFormData, setCostFormData] = useState({ buyer: '', amount: '', reason: '', category: '' });
 
   // Load data on component mount
   useEffect(() => {
@@ -66,6 +71,46 @@ export default function AdminPage() {
     setShowMemberForm(false);
     setEditingMember(null);
     setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+  };
+
+  const handleAddOrEditCostEntry = async () => {
+    if (costFormData.buyer && costFormData.amount && costFormData.reason) {
+      if (editingCostEntry) {
+        await editCostEntry(editingCostEntry._id, {
+          buyer: costFormData.buyer,
+          amount: parseInt(costFormData.amount),
+          reason: costFormData.reason,
+          category: costFormData.category,
+        });
+        setEditingCostEntry(null);
+      } else {
+        await addCostEntry({
+          buyer: costFormData.buyer,
+          amount: parseInt(costFormData.amount),
+          reason: costFormData.reason,
+          category: costFormData.category,
+        });
+      }
+      setCostFormData({ buyer: '', amount: '', reason: '', category: '' });
+      setShowCostForm(false);
+    }
+  };
+
+  const handleEditCostEntry = (entry: CostEntry) => {
+    setEditingCostEntry(entry);
+    setCostFormData({
+      buyer: entry.buyer,
+      amount: entry.amount.toString(),
+      reason: entry.reason,
+      category: entry.category || '',
+    });
+    setShowCostForm(true);
+  };
+
+  const handleCancelCostForm = () => {
+    setShowCostForm(false);
+    setEditingCostEntry(null);
+    setCostFormData({ buyer: '', amount: '', reason: '', category: '' });
   };
 
   return (
@@ -145,7 +190,85 @@ export default function AdminPage() {
             </div>
           </motion.div>
 
-          {/* Reset Section */}
+          {/* Cost History Management Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.05 }}
+            className="bg-white rounded-2xl p-6 shadow-sm"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Cost History Management</h2>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  setEditingCostEntry(null);
+                  setCostFormData({ buyer: '', amount: '', reason: '', category: '' });
+                  setShowCostForm(true);
+                }}
+                className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+              >
+                <Plus className="w-5 h-5" />
+                Add Entry
+              </motion.button>
+            </div>
+
+            {/* Cost History List */}
+            <div className="space-y-3">
+              {costHistory.length > 0 ? (
+                costHistory.map((entry) => (
+                  <motion.div
+                    key={entry._id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-4">
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-800">{entry.reason}</p>
+                          <p className="text-sm text-gray-600">By: {entry.buyer}</p>
+                          {entry.category && (
+                            <p className="text-xs text-gray-500 mt-1">Category: {entry.category}</p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-gray-800">₹{entry.amount}</p>
+                          {entry.transactionDate && (
+                            <p className="text-xs text-gray-500">{new Date(entry.transactionDate).toLocaleDateString()}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 ml-4">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleEditCostEntry(entry)}
+                        className="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-lg transition-colors"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => deleteCostEntry(entry._id)}
+                        className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">No cost entries yet. Click "Add Entry" to get started.</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -316,6 +439,100 @@ export default function AdminPage() {
                   className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
                 >
                   {editingMember ? 'Update Member' : 'Add Member'}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Cost Entry Form Modal */}
+      <AnimatePresence>
+        {showCostForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-end z-50"
+            onClick={handleCancelCostForm}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-800">
+                  {editingCostEntry ? 'Edit Cost Entry' : 'Add New Cost Entry'}
+                </h2>
+                <button
+                  onClick={handleCancelCostForm}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {/* Buyer Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Buyer Name</label>
+                  <input
+                    type="text"
+                    value={costFormData.buyer}
+                    onChange={(e) => setCostFormData({ ...costFormData, buyer: e.target.value })}
+                    placeholder="Enter buyer name"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Amount Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                  <input
+                    type="number"
+                    value={costFormData.amount}
+                    onChange={(e) => setCostFormData({ ...costFormData, amount: e.target.value })}
+                    placeholder="Enter amount"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Reason Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Reason</label>
+                  <input
+                    type="text"
+                    value={costFormData.reason}
+                    onChange={(e) => setCostFormData({ ...costFormData, reason: e.target.value })}
+                    placeholder="Enter reason"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Category Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Category (Optional)</label>
+                  <input
+                    type="text"
+                    value={costFormData.category}
+                    onChange={(e) => setCostFormData({ ...costFormData, category: e.target.value })}
+                    placeholder="Enter category"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleAddOrEditCostEntry}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                >
+                  {editingCostEntry ? 'Update Entry' : 'Add Entry'}
                 </motion.button>
               </div>
             </motion.div>

@@ -29,6 +29,7 @@ interface AppStore {
   editMember: (_id: string, member: Partial<Member>) => Promise<void>;
   deleteMember: (_id: string) => Promise<void>;
   addCostEntry: (entry: Omit<CostEntry, '_id'>) => Promise<void>;
+  editCostEntry: (_id: string, entry: Partial<CostEntry>) => Promise<void>;
   deleteCostEntry: (_id: string) => Promise<void>;
   loadMembers: () => Promise<void>;
   loadCostHistory: () => Promise<void>;
@@ -116,6 +117,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
       await get().loadCostHistory();
     } catch (error) {
       console.error('Error adding cost entry:', error);
+    }
+  },
+
+  editCostEntry: async (_id, updates) => {
+    try {
+      await BaseCrudService.update('costhistory', { _id, ...updates });
+      // Reload cost history to get real-time sync
+      await get().loadCostHistory();
+    } catch (error) {
+      console.error('Error editing cost entry:', error);
     }
   },
 
