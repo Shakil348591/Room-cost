@@ -11,6 +11,7 @@ export default function HomePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Load data on component mount
   useEffect(() => {
@@ -25,33 +26,38 @@ export default function HomePage() {
 
   const handleAddCost = async () => {
     if (formData.memberId && formData.amount && formData.reason) {
+      setIsSubmitting(true);
       const amount = parseInt(formData.amount);
       
-      // Check if "From bazar money" is selected
-      if (formData.memberId === 'bazar-money') {
-        // Only add cost entry, don't update any member's balance
-        await addCostEntry({
-          buyer: 'From bazar money',
-          amount: amount,
-          reason: formData.reason,
-        });
-      } else {
-        // Regular member payment
-        const member = members.find(m => m._id === formData.memberId);
+      try {
+        // Check if "From bazar money" is selected
+        if (formData.memberId === 'bazar-money') {
+          // Only add cost entry, don't update any member's balance
+          await addCostEntry({
+            buyer: 'From bazar money',
+            amount: amount,
+            reason: formData.reason,
+          });
+        } else {
+          // Regular member payment
+          const member = members.find(m => m._id === formData.memberId);
+          
+          // Add cost entry to CMS
+          await addCostEntry({
+            buyer: member.name,
+            amount: amount,
+            reason: formData.reason,
+          });
+          
+          // Update member amount in CMS
+          await updateMemberAmount(formData.memberId, amount);
+        }
         
-        // Add cost entry to CMS
-        await addCostEntry({
-          buyer: member.name,
-          amount: amount,
-          reason: formData.reason,
-        });
-        
-        // Update member amount in CMS
-        await updateMemberAmount(formData.memberId, amount);
+        setFormData({ memberId: '', amount: '', reason: '' });
+        setIsModalOpen(false);
+      } finally {
+        setIsSubmitting(false);
       }
-      
-      setFormData({ memberId: '', amount: '', reason: '' });
-      setIsModalOpen(false);
     }
   };
 
@@ -229,12 +235,17 @@ export default function HomePage() {
 
                 {/* Submit Button */}
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileHover={!isSubmitting ? { scale: 1.02 } : {}}
+                  whileTap={!isSubmitting ? { scale: 0.98 } : {}}
                   onClick={handleAddCost}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                  disabled={isSubmitting}
+                  className={`w-full font-semibold py-2 px-4 rounded-lg transition-colors mt-6 ${
+                    isSubmitting
+                      ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
+                      : 'bg-green-500 hover:bg-green-600 text-white'
+                  }`}
                 >
-                  Add Cost
+                  {isSubmitting ? 'Adding...' : 'Add Cost'}
                 </motion.button>
               </div>
             </motion.div>
