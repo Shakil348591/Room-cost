@@ -7,8 +7,8 @@ export default function QRCodeSection() {
   const handleDownloadQR = () => {
     // Create a canvas element to download the QR code
     const link = document.createElement('a');
-    link.href = 'https://static.wixstatic.com/media/848640_d3acf3399ce94ea8a42a3ef89a3acf6f~mv2.png?originWidth=192&originHeight=192';
-    link.download = 'phonepe-qr-code.png';
+    link.href = 'https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg';
+    link.download = 'phonepe-qr-code.jpeg';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -42,7 +42,7 @@ export default function QRCodeSection() {
             >
               <div className="bg-gray-50 rounded-xl p-4 border-2 border-gray-200">
                 <Image
-                  src="https://static.wixstatic.com/media/848640_4edd65cb92b047ff8c754d509c196e90~mv2.png?originWidth=192&originHeight=192"
+                  src="https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg"
                   alt="PhonePe QR Code"
                   width={200}
                   height={200}
