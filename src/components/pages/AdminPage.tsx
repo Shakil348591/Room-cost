@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Trash2, Plus, Edit2, X } from 'lucide-react';
+import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
+import { Image } from '@/components/ui/image';
 
 export default function AdminPage() {
   const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory } = useAppStore();
@@ -11,9 +12,10 @@ export default function AdminPage() {
   const [resetConfirmed, setResetConfirmed] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-  const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
+  const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Cost entry form state
+  // ... keep existing code (Cost entry form state)
   const [showCostForm, setShowCostForm] = useState(false);
   const [editingCostEntry, setEditingCostEntry] = useState<CostEntry | null>(null);
   const [costFormData, setCostFormData] = useState({ buyer: '', amount: '', reason: '', category: '' });
@@ -48,6 +50,7 @@ export default function AdminPage() {
           avatar: formData.name.charAt(0).toUpperCase(),
           instagram: formData.instagram || undefined,
           phone: formData.phone || undefined,
+          profileImage: formData.profileImage || undefined,
         });
         setEditingMember(null);
       } else {
@@ -58,9 +61,10 @@ export default function AdminPage() {
           color: formData.color,
           instagram: formData.instagram || undefined,
           phone: formData.phone || undefined,
+          profileImage: formData.profileImage || undefined,
         });
       }
-      setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
+      setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
       setShowMemberForm(false);
     }
   };
@@ -73,6 +77,7 @@ export default function AdminPage() {
       color: member.color,
       instagram: member.instagram || '',
       phone: member.phone || '',
+      profileImage: member.profileImage || '',
     });
     setShowMemberForm(true);
   };
@@ -80,7 +85,7 @@ export default function AdminPage() {
   const handleCancelForm = () => {
     setShowMemberForm(false);
     setEditingMember(null);
-    setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
+    setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
   };
 
   const handleAddOrEditCostEntry = async () => {
@@ -145,6 +150,18 @@ export default function AdminPage() {
     return costHistory.find(e => e._id === deletingCostEntryId);
   };
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        setFormData({ ...formData, profileImage: base64String });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
@@ -164,7 +181,7 @@ export default function AdminPage() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   setEditingMember(null);
-                  setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
+                  setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
                   setShowMemberForm(true);
                 }}
                 className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
@@ -186,8 +203,12 @@ export default function AdminPage() {
                     className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
                   >
                     <div className="flex items-center gap-4">
-                      <div className={`${member.color} w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm`}>
-                        {member.avatar}
+                      <div className={`${member.color} w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm overflow-hidden`}>
+                        {member.profileImage ? (
+                          <Image src={member.profileImage} alt={member.name} className="w-full h-full object-cover" />
+                        ) : (
+                          member.avatar
+                        )}
                       </div>
                       <div>
                         <p className="font-semibold text-gray-800">{member.name}</p>
@@ -406,7 +427,7 @@ export default function AdminPage() {
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-semibold text-gray-800">
@@ -421,6 +442,40 @@ export default function AdminPage() {
               </div>
 
               <div className="space-y-4">
+                {/* Profile Image Upload */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Profile Image (Optional)</label>
+                  <div className="flex flex-col gap-3">
+                    {formData.profileImage && (
+                      <div className="relative w-24 h-24 rounded-lg overflow-hidden border-2 border-gray-300">
+                        <Image src={formData.profileImage} alt="Preview" className="w-full h-full object-cover" />
+                        <button
+                          onClick={() => setFormData({ ...formData, profileImage: '' })}
+                          className="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full border-2 border-dashed border-gray-300 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-blue-500 hover:bg-blue-50 transition-colors"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span className="text-sm font-medium">Upload Image</span>
+                    </motion.button>
+                  </div>
+                </div>
+
                 {/* Name Input */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>

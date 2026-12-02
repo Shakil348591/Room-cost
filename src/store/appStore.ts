@@ -11,6 +11,7 @@ export interface Member {
   isActive?: boolean;
   instagram?: string;
   phone?: string;
+  profileImage?: string;
 }
 
 export interface CostEntry {

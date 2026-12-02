@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useAppStore } from '@/store/appStore';
+import { Image } from '@/components/ui/image';
 
 export default function HomePage() {
   const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, loadMembers, loadCostHistory, startAutoRefresh, stopAutoRefresh } = useAppStore();
@@ -107,8 +108,12 @@ export default function HomePage() {
                     className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all"
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm`}>
-                        {member.avatar}
+                      <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden`}>
+                        {member.profileImage ? (
+                          <Image src={member.profileImage} alt={member.name} className="w-full h-full object-cover" />
+                        ) : (
+                          member.avatar
+                        )}
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-gray-800">{member.name}</p>
