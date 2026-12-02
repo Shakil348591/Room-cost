@@ -29,9 +29,7 @@ export default function QRCodeSection() {
               <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">
                 PhonePe Payment
               </h2>
-              <p className="text-sm text-gray-600">
-                Scan the QR code to make payment via PhonePe
-              </p>
+
             </div>
 
             {/* QR Code Image */}
