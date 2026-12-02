@@ -33,9 +33,7 @@ export default function QRCodeSection() {
         >
           <div className="text-center space-y-6">
             <div>
-              <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">
-                PhonePe Payment
-              </h2>
+              <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">Bazar Bank Qr Code</h2>
 
             </div>
 
