@@ -4,14 +4,21 @@ import { Download } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 
 export default function QRCodeSection() {
-  const handleDownloadQR = () => {
-    // Create a canvas element to download the QR code
-    const link = document.createElement('a');
-    link.href = 'https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg';
-    link.download = 'phonepe-qr-code.jpeg';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownloadQR = async () => {
+    try {
+      const response = await fetch('https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'phonepe-qr-code.jpeg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
   };
 
   return (
@@ -38,12 +45,12 @@ export default function QRCodeSection() {
               transition={{ duration: 0.3 }}
               className="flex justify-center"
             >
-              <div className="bg-gray-50 rounded-xl p-4 border-2 border-gray-200">
+              <div className="bg-gray-50 rounded-xl p-6 border-2 border-gray-200">
                 <Image
                   src="https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg"
                   alt="PhonePe QR Code"
-                  width={200}
-                  height={200}
+                  width={320}
+                  height={320}
                   className="rounded-lg"
                 />
               </div>
