@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import QRCodeSection from '@/components/QRCodeSection';
 import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
@@ -334,6 +335,7 @@ export default function HomePage() {
         )}
       </AnimatePresence>
 
+      <QRCodeSection />
       <Footer />
     </div>
   );
