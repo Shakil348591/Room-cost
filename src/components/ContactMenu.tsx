@@ -1,0 +1,126 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X, Instagram, Phone } from 'lucide-react';
+import { useAppStore } from '@/store/appStore';
+
+export default function ContactMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+  const { members } = useAppStore();
+
+  return (
+    <>
+      {/* Hamburger Menu Button */}
+      <motion.button
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setIsOpen(true)}
+        className="p-2 hover:bg-blue-200 rounded-lg transition-colors"
+        aria-label="Open contact menu"
+      >
+        <Menu className="w-6 h-6 text-gray-800" />
+      </motion.button>
+
+      {/* Full-Screen Contact Menu Overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 z-40"
+            onClick={() => setIsOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-lg z-50 flex flex-col"
+          >
+            {/* Header with Close Button */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <h2 className="text-xl font-bold text-gray-800">Contact Information</h2>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsOpen(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Close menu"
+              >
+                <X className="w-6 h-6 text-gray-800" />
+              </motion.button>
+            </div>
+
+            {/* Members Contact List */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {members.length > 0 ? (
+                members.map((member, index) => (
+                  <motion.div
+                    key={member._id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100"
+                  >
+                    {/* Member Name */}
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className={`${member.color} w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm`}>
+                        {member.avatar}
+                      </div>
+                      <h3 className="font-semibold text-gray-800">{member.name}</h3>
+                    </div>
+
+                    {/* Contact Details */}
+                    <div className="space-y-2 ml-13">
+                      {/* Instagram */}
+                      {member.instagram && (
+                        <div className="flex items-center gap-3">
+                          <Instagram className="w-4 h-4 text-pink-500 flex-shrink-0" />
+                          <a
+                            href={`https://instagram.com/${member.instagram.replace('@', '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-pink-600 hover:text-pink-700 hover:underline break-all"
+                          >
+                            @{member.instagram.replace('@', '')}
+                          </a>
+                        </div>
+                      )}
+
+                      {/* Phone */}
+                      {member.phone && (
+                        <div className="flex items-center gap-3">
+                          <Phone className="w-4 h-4 text-green-500 flex-shrink-0" />
+                          <a
+                            href={`tel:${member.phone}`}
+                            className="text-sm text-green-600 hover:text-green-700 hover:underline"
+                          >
+                            {member.phone}
+                          </a>
+                        </div>
+                      )}
+
+                      {/* No Contact Info */}
+                      {!member.instagram && !member.phone && (
+                        <p className="text-sm text-gray-500 italic">No contact information available</p>
+                      )}
+                    </div>
+                  </motion.div>
+                ))
+              ) : (
+                <div className="flex items-center justify-center h-full">
+                  <p className="text-gray-500 text-center">No members available</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

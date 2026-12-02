@@ -9,6 +9,8 @@ export interface Member {
   color: string;
   email?: string;
   isActive?: boolean;
+  instagram?: string;
+  phone?: string;
 }
 
 export interface CostEntry {

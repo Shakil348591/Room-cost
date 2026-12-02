@@ -59,6 +59,10 @@ export interface Members {
   _updatedDate?: Date;
   /** @wixFieldType text */
   name?: string;
+  /** @wixFieldType text */
+  phone?: string;
+  /** @wixFieldType text */
+  instagram?: string;
   /** @wixFieldType number */
   amount?: number;
   /** @wixFieldType image - Contains image URL, render with <Image> component, NOT as text */

@@ -11,7 +11,7 @@ export default function AdminPage() {
   const [resetConfirmed, setResetConfirmed] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-  const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400' });
+  const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
   
   // Cost entry form state
   const [showCostForm, setShowCostForm] = useState(false);
@@ -46,6 +46,8 @@ export default function AdminPage() {
           amount: parseInt(formData.amount),
           color: formData.color,
           avatar: formData.name.charAt(0).toUpperCase(),
+          instagram: formData.instagram || undefined,
+          phone: formData.phone || undefined,
         });
         setEditingMember(null);
       } else {
@@ -54,9 +56,11 @@ export default function AdminPage() {
           amount: parseInt(formData.amount),
           avatar: formData.name.charAt(0).toUpperCase(),
           color: formData.color,
+          instagram: formData.instagram || undefined,
+          phone: formData.phone || undefined,
         });
       }
-      setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+      setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
       setShowMemberForm(false);
     }
   };
@@ -67,6 +71,8 @@ export default function AdminPage() {
       name: member.name,
       amount: member.amount.toString(),
       color: member.color,
+      instagram: member.instagram || '',
+      phone: member.phone || '',
     });
     setShowMemberForm(true);
   };
@@ -74,7 +80,7 @@ export default function AdminPage() {
   const handleCancelForm = () => {
     setShowMemberForm(false);
     setEditingMember(null);
-    setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+    setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
   };
 
   const handleAddOrEditCostEntry = async () => {
@@ -158,7 +164,7 @@ export default function AdminPage() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   setEditingMember(null);
-                  setFormData({ name: '', amount: '', color: 'bg-orange-400' });
+                  setFormData({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '' });
                   setShowMemberForm(true);
                 }}
                 className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
@@ -455,6 +461,30 @@ export default function AdminPage() {
                       />
                     ))}
                   </div>
+                </div>
+
+                {/* Instagram Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Instagram ID (Optional)</label>
+                  <input
+                    type="text"
+                    value={formData.instagram}
+                    onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
+                    placeholder="e.g., username or @username"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                </div>
+
+                {/* Phone Input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number (Optional)</label>
+                  <input
+                    type="text"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="e.g., +1 (555) 123-4567"
+                    className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                  />
                 </div>
 
                 {/* Submit Button */}
