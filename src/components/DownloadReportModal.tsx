@@ -33,38 +33,54 @@ export default function DownloadReportModal({
     
     setIsDownloading(true);
     try {
-      // Use html2canvas to convert the report div to a canvas
+      // Use html2canvas to convert the report div to a canvas with high quality settings
       const canvas = await html2canvas(reportRef.current, {
-        scale: 2,
+        scale: 3, // Higher scale for better quality
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
+        allowTaint: true,
+        imageTimeout: 0,
+        windowHeight: reportRef.current.scrollHeight,
+        windowWidth: reportRef.current.scrollWidth,
       });
 
-      // Convert canvas to JPG blob
+      // Convert canvas to PNG blob (better universal compatibility than JPG)
       canvas.toBlob(
         (blob) => {
           if (!blob) {
-            console.error('Failed to create blob from canvas');
+            alert('Failed to generate image. Please try again.');
             setIsDownloading(false);
             return;
           }
 
-          // Create download link
+          // Create download link with readable date format
+          const now = new Date();
+          const dateStr = now.toLocaleDateString('en-IN', { 
+            year: 'numeric', 
+            month: '2-digit', 
+            day: '2-digit' 
+          }).replace(/\//g, '-');
+          
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `cost-report-${new Date().toISOString().split('T')[0]}.jpg`;
+          link.download = `Cost-Report-${dateStr}.png`;
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
-          URL.revokeObjectURL(url);
+          
+          // Clean up
+          setTimeout(() => {
+            URL.revokeObjectURL(url);
+          }, 100);
+          
           setIsDownloading(false);
         },
-        'image/jpeg',
-        0.95
+        'image/png'
       );
     } catch (error) {
+      alert('Error creating image. Please try again.');
       console.error('Error downloading report:', error);
       setIsDownloading(false);
     }
