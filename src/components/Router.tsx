@@ -6,17 +6,16 @@ import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import HomePage from '@/components/pages/HomePage';
 import AdminPage from '@/components/pages/AdminPage';
 
-// Layout component that includes ScrollToTop
-function Layout() {
+const Layout = () => {
   return (
     <>
       <ScrollToTop />
       <Outlet />
     </>
   );
-}
+};
 
-function AppRouter() {
+const AppRouter = () => {
   const router = createBrowserRouter(
     [
       {
@@ -49,6 +48,6 @@ function AppRouter() {
       <RouterProvider router={router} />
     </MemberProvider>
   );
-}
+};
 
 export default AppRouter;
