@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import QRCodeSection from '@/components/QRCodeSection';
+import DownloadReportModal from '@/components/DownloadReportModal';
 import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
@@ -14,6 +15,7 @@ export default function HomePage() {
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
 
   // Load data on component mount and start auto-refresh
   useEffect(() => {
@@ -63,6 +65,9 @@ export default function HomePage() {
         
         setFormData({ memberId: '', amount: '', reason: '' });
         setIsModalOpen(false);
+        
+        // Show download modal after successful cost addition
+        setShowDownloadModal(true);
       } finally {
         setIsSubmitting(false);
       }
@@ -337,6 +342,17 @@ export default function HomePage() {
 
       <QRCodeSection />
       <Footer />
+
+      {/* Download Report Modal */}
+      <DownloadReportModal
+        isOpen={showDownloadModal}
+        onClose={() => setShowDownloadModal(false)}
+        members={members}
+        costHistory={costHistory}
+        availableBalance={availableBalance}
+        totalPaid={totalPaid}
+        totalCost={totalCost}
+      />
     </div>
   );
 }
