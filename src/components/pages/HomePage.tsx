@@ -288,44 +288,44 @@ export default function HomePage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl p-6 max-w-sm mx-auto shadow-lg"
+              className="bg-white rounded-2xl p-8 max-w-md w-full shadow-lg"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-gray-800">Cost Details</h2>
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="text-xl font-semibold text-gray-800">Cost Details</h2>
                 <button
                   onClick={() => setSelectedEntry(null)}
                   className="text-gray-500 hover:text-gray-700"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-6 h-6" />
                 </button>
               </div>
 
-              <div className="space-y-4">
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 mb-1">Date</p>
-                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.transactionDate}</p>
+              <div className="space-y-5">
+                <div className="bg-gray-50 rounded-lg p-5">
+                  <p className="text-xs text-gray-500 mb-2">Date</p>
+                  <p className="text-base font-semibold text-gray-800">{selectedEntry.transactionDate}</p>
                 </div>
 
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 mb-1">Paid By</p>
-                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.buyer}</p>
+                <div className="bg-gray-50 rounded-lg p-5">
+                  <p className="text-xs text-gray-500 mb-2">Paid By</p>
+                  <p className="text-base font-semibold text-gray-800">{selectedEntry.buyer}</p>
                 </div>
 
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 mb-1">Amount</p>
-                  <p className="text-2xl font-bold text-green-600">₹{selectedEntry.amount}</p>
+                <div className="bg-gray-50 rounded-lg p-5">
+                  <p className="text-xs text-gray-500 mb-2">Amount</p>
+                  <p className="text-3xl font-bold text-green-600">₹{selectedEntry.amount}</p>
                 </div>
 
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs text-gray-500 mb-1">Reason/Item</p>
-                  <p className="text-sm font-semibold text-gray-800">{selectedEntry.reason}</p>
+                <div className="bg-gray-50 rounded-lg p-5">
+                  <p className="text-xs text-gray-500 mb-2">Reason/Item</p>
+                  <p className="text-base font-semibold text-gray-800">{selectedEntry.reason}</p>
                 </div>
 
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setSelectedEntry(null)}
-                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors mt-6"
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors mt-8"
                 >
                   Close
                 </motion.button>
