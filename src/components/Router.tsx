@@ -7,44 +7,48 @@ import HomePage from '@/components/pages/HomePage';
 import AdminPage from '@/components/pages/AdminPage';
 
 // Layout component that includes ScrollToTop
-const Layout = () => (
-  <>
-    <ScrollToTop />
-    <Outlet />
-  </>
-);
+function Layout() {
+  return (
+    <>
+      <ScrollToTop />
+      <Outlet />
+    </>
+  );
+}
 
-const router = createBrowserRouter(
-  [
+function AppRouter() {
+  const router = createBrowserRouter(
+    [
+      {
+        path: "/",
+        element: <Layout />,
+        errorElement: <ErrorPage />,
+        children: [
+          {
+            index: true,
+            element: <HomePage />,
+          },
+          {
+            path: "admin",
+            element: <AdminPage />,
+          },
+          {
+            path: "*",
+            element: <Navigate to="/" replace />,
+          },
+        ],
+      },
+    ],
     {
-      path: "/",
-      element: <Layout />,
-      errorElement: <ErrorPage />,
-      children: [
-        {
-          index: true,
-          element: <HomePage />,
-        },
-        {
-          path: "admin",
-          element: <AdminPage />,
-        },
-        {
-          path: "*",
-          element: <Navigate to="/" replace />,
-        },
-      ],
-    },
-  ],
-  {
-    basename: import.meta.env.BASE_NAME || '/',
-  }
-);
+      basename: import.meta.env.BASE_NAME || '/',
+    }
+  );
 
-const AppRouter = () => (
-  <MemberProvider>
-    <RouterProvider router={router} />
-  </MemberProvider>
-);
+  return (
+    <MemberProvider>
+      <RouterProvider router={router} />
+    </MemberProvider>
+  );
+}
 
 export default AppRouter;
