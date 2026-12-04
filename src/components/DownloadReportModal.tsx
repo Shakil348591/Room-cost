@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X } from 'lucide-react';
+import html2canvas from 'html2canvas';
 
 interface DownloadReportModalProps {
   isOpen: boolean;
@@ -32,46 +33,37 @@ export default function DownloadReportModal({
     
     setIsDownloading(true);
     try {
-      // Create CSV content from the report data
-      const csvContent = [
-        ['Cost Sharing Report'],
-        [`Generated on ${new Date().toLocaleDateString()}`],
-        [],
-        ['Available Balance', `₹${availableBalance.toLocaleString()}`],
-        [],
-        ['Member Contributions'],
-        ['Member', 'Paid', 'Balance'],
-        ...members.map((member) => {
-          const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
-          const balanceAmount = member.amount - perPersonCost;
-          return [member.name, `₹${member.amount}`, `₹${balanceAmount.toFixed(2)}`];
-        }),
-        [],
-        ['Total Paid', `₹${totalPaid.toLocaleString()}`],
-        [],
-        ['Cost History (Last 10 Days)'],
-        ['Date', 'Buyer', 'Reason', 'Amount'],
-        ...costHistory.slice(0, 10).map((entry) => [
-          entry.transactionDate || '',
-          entry.buyer,
-          entry.reason,
-          `₹${entry.amount}`,
-        ]),
-      ]
-        .map((row) => row.map((cell) => `"${cell}"`).join(','))
-        .join('\n');
+      // Use html2canvas to convert the report div to a canvas
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
 
-      // Create blob and download
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `cost-report-${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      setIsDownloading(false);
+      // Convert canvas to JPG blob
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            console.error('Failed to create blob from canvas');
+            setIsDownloading(false);
+            return;
+          }
+
+          // Create download link
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `cost-report-${new Date().toISOString().split('T')[0]}.jpg`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          setIsDownloading(false);
+        },
+        'image/jpeg',
+        0.95
+      );
     } catch (error) {
       console.error('Error downloading report:', error);
       setIsDownloading(false);
