@@ -1,3 +1,4 @@
+import React from 'react';
 import { MemberProvider } from '@/integrations';
 import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
 import { ScrollToTop } from '@/lib/scroll-to-top';
@@ -24,16 +25,10 @@ const router = createBrowserRouter([
       {
         index: true,
         element: <HomePage />,
-        routeMetadata: {
-          pageIdentifier: 'home',
-        },
       },
       {
         path: "admin",
         element: <AdminPage />,
-        routeMetadata: {
-          pageIdentifier: 'admin',
-        },
       },
       {
         path: "*",
@@ -42,7 +37,7 @@ const router = createBrowserRouter([
     ],
   },
 ], {
-  basename: import.meta.env.BASE_NAME,
+  basename: import.meta.env.BASE_NAME || '/',
 });
 
 export default function AppRouter() {
