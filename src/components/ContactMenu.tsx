@@ -319,11 +319,7 @@ export default function ContactMenu() {
                     }}
                     onClick={handleDownload}
                     disabled={isDownloading}
-                    className={`w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors ${
-                      isDownloading
-                        ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
-                        : 'bg-green-500 hover:bg-green-600 text-white'
-                    }`}
+                    className={isDownloading ? 'w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors bg-gray-400 text-gray-600 cursor-not-allowed' : 'w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors bg-green-500 hover:bg-green-600 text-white'}
                   >
                     <Download className="w-5 h-5" />
                     {isDownloading ? 'Downloading...' : 'Download Now'}
