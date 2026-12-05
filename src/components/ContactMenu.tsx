@@ -3,222 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, Instagram, Phone, Download } from 'lucide-react';
 import { useAppStore } from '@/store/appStore';
 
-export default function ContactMenu() {
+interface ContactMenuProps {
+  onDownloadClick?: () => void;
+}
+
+export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeView, setActiveView] = useState<'menu' | 'download' | 'members'>('menu');
-  const { members, costHistory, availableBalance, totalPaid, totalCost } = useAppStore();
-  const [isDownloading, setIsDownloading] = React.useState(false);
-
-  const handleDownload = async () => {
-    setIsDownloading(true);
-    try {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Could not get canvas context');
-
-      // Set canvas dimensions (A4 size at 96 DPI)
-      const width = 794;
-      const height = 1123;
-      canvas.width = width;
-      canvas.height = height;
-
-      // Fill white background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 32px Arial';
-      
-      let yPos = 40;
-      const lineHeight = 20;
-      const margin = 40;
-      const contentWidth = width - 2 * margin;
-
-      // Title
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 32px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('Cost Sharing Report', width / 2, yPos);
-      ctx.textAlign = 'left';
-      yPos += 40;
-
-      // Date
-      ctx.font = '14px Arial';
-      ctx.fillStyle = '#666666';
-      ctx.fillText(`Generated on ${new Date().toLocaleDateString()}`, margin, yPos);
-      yPos += 30;
-
-      // Available Balance Box
-      ctx.fillStyle = '#f0f9ff';
-      ctx.fillRect(margin, yPos, contentWidth, 60);
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(margin, yPos, contentWidth, 60);
-      
-      ctx.fillStyle = '#666666';
-      ctx.font = '14px Arial';
-      ctx.fillText('Available Balance', margin + 15, yPos + 20);
-      
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 28px Arial';
-      ctx.fillText(`₹${availableBalance.toLocaleString()}`, margin + 15, yPos + 50);
-      yPos += 75;
-
-      // Member Contributions Header
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 18px Arial';
-      ctx.fillText('Member Contributions', margin, yPos);
-      yPos += 30;
-
-      // Member Contributions Table
-      ctx.fillStyle = '#f3f4f6';
-      ctx.fillRect(margin, yPos, contentWidth, 25);
-      ctx.strokeStyle = '#d1d5db';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(margin, yPos, contentWidth, 25);
-
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 12px Arial';
-      ctx.fillText('Member', margin + 10, yPos + 17);
-      ctx.textAlign = 'right';
-      ctx.fillText('Paid', width - margin - 100, yPos + 17);
-      ctx.fillText('Balance', width - margin - 10, yPos + 17);
-      ctx.textAlign = 'left';
-      yPos += 25;
-
-      // Member rows
-      members.forEach((member, idx) => {
-        const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
-        const balanceAmount = member.amount - perPersonCost;
-        
-        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f9fafb';
-        ctx.fillRect(margin, yPos, contentWidth, 20);
-        ctx.strokeStyle = '#e5e7eb';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(margin, yPos, contentWidth, 20);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = '12px Arial';
-        ctx.fillText(member.name, margin + 10, yPos + 14);
-        
-        ctx.fillStyle = '#16a34a';
-        ctx.textAlign = 'right';
-        ctx.fillText(`₹${member.amount}`, width - margin - 100, yPos + 14);
-        
-        ctx.fillStyle = balanceAmount >= 0 ? '#16a34a' : '#dc2626';
-        ctx.fillText(`${balanceAmount >= 0 ? '+' : ''}₹${balanceAmount.toFixed(2)}`, width - margin - 10, yPos + 14);
-        ctx.textAlign = 'left';
-        
-        yPos += 20;
-      });
-
-      yPos += 15;
-
-      // Total Paid Box
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(margin, yPos, contentWidth, 50);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(margin, yPos, contentWidth, 50);
-
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 14px Arial';
-      ctx.fillText('Total Paid', margin + 15, yPos + 20);
-      ctx.font = 'bold 24px Arial';
-      ctx.textAlign = 'right';
-      ctx.fillText(`₹${totalPaid.toLocaleString()}`, width - margin - 15, yPos + 35);
-      ctx.textAlign = 'left';
-      yPos += 65;
-
-      // Cost History Header
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 18px Arial';
-      ctx.fillText('Cost History (All Time)', margin, yPos);
-      yPos += 30;
-
-      // Cost History Table Header
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(margin, yPos, contentWidth, 25);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(margin, yPos, contentWidth, 25);
-
-      ctx.fillStyle = '#000000';
-      ctx.font = 'bold 11px Arial';
-      ctx.fillText('Date', margin + 10, yPos + 17);
-      ctx.fillText('Buyer', margin + 150, yPos + 17);
-      ctx.fillText('Reason', margin + 300, yPos + 17);
-      ctx.textAlign = 'right';
-      ctx.fillText('Amount', width - margin - 10, yPos + 17);
-      ctx.textAlign = 'left';
-      yPos += 25;
-
-      // Cost History rows - ALL TIME
-      costHistory.forEach((entry, idx) => {
-        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#fafaf9';
-        ctx.fillRect(margin, yPos, contentWidth, 18);
-        ctx.strokeStyle = '#e5e7eb';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(margin, yPos, contentWidth, 18);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = '11px Arial';
-        ctx.fillText(String(entry.transactionDate).substring(0, 10), margin + 10, yPos + 13);
-        ctx.fillText(entry.buyer, margin + 150, yPos + 13);
-        ctx.fillText(entry.reason, margin + 300, yPos + 13);
-        ctx.textAlign = 'right';
-        ctx.font = 'bold 11px Arial';
-        ctx.fillText(`₹${entry.amount}`, width - margin - 10, yPos + 13);
-        ctx.textAlign = 'left';
-        
-        yPos += 18;
-      });
-
-      // Footer
-      yPos = height - 40;
-      ctx.strokeStyle = '#d1d5db';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(margin, yPos);
-      ctx.lineTo(width - margin, yPos);
-      ctx.stroke();
-
-      ctx.fillStyle = '#666666';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('Confirm by Shakil Ahmed', width / 2, yPos + 25);
-
-      // Convert canvas to PNG and download
-      canvas.toBlob((blob) => {
-        if (!blob) throw new Error('Could not create blob');
-        
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        
-        const now = new Date();
-        const dateForFile = now.toLocaleDateString('en-IN', { 
-          year: 'numeric', 
-          month: '2-digit', 
-          day: '2-digit' 
-        }).replace(/\//g, '-');
-        
-        link.setAttribute('href', url);
-        link.setAttribute('download', `Cost-Report-${dateForFile}.png`);
-        link.style.visibility = 'hidden';
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        URL.revokeObjectURL(url);
-        setIsDownloading(false);
-      }, 'image/png');
-    } catch (error) {
-      alert('Error creating report. Please try again.');
-      console.error('Error downloading report:', error);
-      setIsDownloading(false);
-    }
-  };
+  const [activeView, setActiveView] = useState<'menu' | 'members'>('menu');
+  const { members } = useAppStore();
 
   return (
     <>
@@ -276,25 +68,18 @@ export default function ContactMenu() {
             {activeView === 'menu' && (
               <div className="flex-1 overflow-y-auto p-6 space-y-3">
                 <motion.button
-                  animate={{
-                    scale: isDownloading ? [1, 1.05, 0.95, 1.05, 0.95, 1] : 1,
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    if (onDownloadClick) {
+                      onDownloadClick();
+                      setIsOpen(false);
+                    }
                   }}
-                  transition={{
-                    duration: isDownloading ? 0.6 : 0.3,
-                    repeat: isDownloading ? Infinity : 0,
-                  }}
-                  whileHover={!isDownloading ? { scale: 1.02 } : {}}
-                  whileTap={!isDownloading ? { scale: 0.98 } : {}}
-                  onClick={handleDownload}
-                  disabled={isDownloading}
-                  className={`w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all ${
-                    isDownloading
-                      ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white'
-                  }`}
+                  className="w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white"
                 >
                   <Download className="w-5 h-5" />
-                  {isDownloading ? 'Downloading...' : 'Download Information'}
+                  Download Information
                 </motion.button>
 
                 <motion.button
@@ -308,8 +93,6 @@ export default function ContactMenu() {
                 </motion.button>
               </div>
             )}
-
-            {/* ... keep existing code (Download View removed - now handled in menu) */}
 
             {/* Members View */}
             {activeView === 'members' && (
