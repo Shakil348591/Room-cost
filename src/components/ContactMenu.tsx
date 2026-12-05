@@ -259,19 +259,12 @@ export default function ContactMenu() {
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 {activeView === 'menu' && 'Menu'}
-                {activeView === 'download' && 'Download Information'}
                 {activeView === 'members' && 'Member Information'}
               </h2>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  if (activeView === 'menu') {
-                    setIsOpen(false);
-                  } else {
-                    setActiveView('menu');
-                  }
-                }}
+                onClick={() => setIsOpen(false)}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 aria-label="Close menu"
               >
@@ -283,13 +276,25 @@ export default function ContactMenu() {
             {activeView === 'menu' && (
               <div className="flex-1 overflow-y-auto p-6 space-y-3">
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setActiveView('download')}
-                  className="w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
+                  animate={{
+                    scale: isDownloading ? [1, 1.05, 0.95, 1.05, 0.95, 1] : 1,
+                  }}
+                  transition={{
+                    duration: isDownloading ? 0.6 : 0.3,
+                    repeat: isDownloading ? Infinity : 0,
+                  }}
+                  whileHover={!isDownloading ? { scale: 1.02 } : {}}
+                  whileTap={!isDownloading ? { scale: 0.98 } : {}}
+                  onClick={handleDownload}
+                  disabled={isDownloading}
+                  className={`w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all ${
+                    isDownloading
+                      ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white'
+                  }`}
                 >
                   <Download className="w-5 h-5" />
-                  Download Information
+                  {isDownloading ? 'Downloading...' : 'Download Information'}
                 </motion.button>
 
                 <motion.button
@@ -304,29 +309,7 @@ export default function ContactMenu() {
               </div>
             )}
 
-            {/* Download View */}
-            {activeView === 'download' && (
-              <div className="flex-1 overflow-y-auto p-6 flex flex-col">
-                <div className="mb-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                  <p className="text-sm text-gray-700 mb-4">Click the button below to download your cost sharing report as PNG.</p>
-                  <motion.button
-                    animate={{
-                      scale: isDownloading ? [1, 1.05, 0.95, 1.05, 0.95, 1] : 1,
-                    }}
-                    transition={{
-                      duration: isDownloading ? 0.6 : 0.3,
-                      repeat: isDownloading ? Infinity : 0,
-                    }}
-                    onClick={handleDownload}
-                    disabled={isDownloading}
-                    className={isDownloading ? 'w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors bg-gray-400 text-gray-600 cursor-not-allowed' : 'w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors bg-green-500 hover:bg-green-600 text-white'}
-                  >
-                    <Download className="w-5 h-5" />
-                    {isDownloading ? 'Downloading...' : 'Download Now'}
-                  </motion.button>
-                </div>
-              </div>
-            )}
+            {/* ... keep existing code (Download View removed - now handled in menu) */}
 
             {/* Members View */}
             {activeView === 'members' && (
