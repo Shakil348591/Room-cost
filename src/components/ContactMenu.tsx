@@ -133,7 +133,7 @@ export default function ContactMenu() {
       // Cost History Header
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 18px Arial';
-      ctx.fillText('Cost History (Last 10 Days)', margin, yPos);
+      ctx.fillText('Cost History (All Time)', margin, yPos);
       yPos += 30;
 
       // Cost History Table Header
@@ -153,8 +153,8 @@ export default function ContactMenu() {
       ctx.textAlign = 'left';
       yPos += 25;
 
-      // Cost History rows
-      costHistory.slice(0, 10).forEach((entry, idx) => {
+      // Cost History rows - ALL TIME
+      costHistory.forEach((entry, idx) => {
         ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#fafaf9';
         ctx.fillRect(margin, yPos, contentWidth, 18);
         ctx.strokeStyle = '#e5e7eb';

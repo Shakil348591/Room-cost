@@ -24,8 +24,8 @@ export default function DownloadReportModal({
   const reportRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = React.useState(false);
 
-  // Get last 10 days of cost history
-  const last10Days = costHistory.slice(0, 10);
+  // Get all cost history (lifetime)
+  const allCostHistory = costHistory;
 
   const handleDownload = async () => {
     if (!reportRef.current) return;
@@ -173,7 +173,7 @@ export default function DownloadReportModal({
       // Cost History Header
       ctx.fillStyle = '#000000';
       ctx.font = 'bold 18px Arial';
-      ctx.fillText('Cost History (Last 10 Days)', margin, yPos);
+      ctx.fillText('Cost History (All Time)', margin, yPos);
       yPos += 30;
 
       // Cost History Table Header
@@ -193,8 +193,8 @@ export default function DownloadReportModal({
       ctx.textAlign = 'left';
       yPos += 25;
 
-      // Cost History rows
-      costHistory.slice(0, 10).forEach((entry, idx) => {
+      // Cost History rows - ALL TIME
+      allCostHistory.forEach((entry, idx) => {
         ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#fafaf9';
         ctx.fillRect(margin, yPos, contentWidth, 18);
         ctx.strokeStyle = '#e5e7eb';
@@ -363,10 +363,10 @@ export default function DownloadReportModal({
                   </div>
                 </div>
 
-                {/* Cost History - Last 10 Days */}
+                {/* Cost History - All Time */}
                 <div style={{ marginBottom: '25px', flex: 1 }}>
                   <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '12px', color: '#000' }}>
-                    Cost History (Last 10 Days)
+                    Cost History (All Time)
                   </h2>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
                     <thead>
@@ -378,7 +378,7 @@ export default function DownloadReportModal({
                       </tr>
                     </thead>
                     <tbody>
-                      {last10Days.map((entry, idx) => (
+                      {allCostHistory.map((entry, idx) => (
                         <tr key={entry._id} style={{ borderBottom: '1px solid #e5e7eb', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#fafaf9' }}>
                           <td style={{ padding: '6px', textAlign: 'left' }}>{entry.transactionDate}</td>
                           <td style={{ padding: '6px', textAlign: 'left' }}>{entry.buyer}</td>
