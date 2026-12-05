@@ -231,7 +231,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       clearInterval(existingInterval);
     }
 
-    // Set up new interval to refresh every second
+    // Set up new interval to refresh every 5 seconds (reduced from 1 second to avoid overload)
     const interval = setInterval(async () => {
       try {
         await get().loadMembers();
@@ -239,7 +239,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       } catch (error) {
         console.error('Error in auto-refresh:', error);
       }
-    }, 1000);
+    }, 5000);
 
     set({ autoRefreshInterval: interval });
   },

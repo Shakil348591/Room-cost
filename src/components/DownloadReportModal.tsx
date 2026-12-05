@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X } from 'lucide-react';
-import html2canvas from 'html2canvas';
 
 interface DownloadReportModalProps {
   isOpen: boolean;
@@ -33,6 +32,9 @@ export default function DownloadReportModal({
     
     setIsDownloading(true);
     try {
+      // Dynamically import html2canvas only when needed
+      const html2canvas = (await import('html2canvas')).default;
+      
       // Use html2canvas to convert the report div to a canvas with high quality settings
       const canvas = await html2canvas(reportRef.current, {
         scale: 3, // Higher scale for better quality
