@@ -27,7 +27,7 @@ export default function HomePage() {
     return () => {
       stopAutoRefresh();
     };
-  }, []);
+  }, [loadMembers, loadCostHistory, startAutoRefresh, stopAutoRefresh]);
 
   const totalContribution = getTotalContribution();
   const totalPaid = getTotalContribution();

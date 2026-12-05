@@ -54,27 +54,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   loadMembers: async () => {
     try {
-      set({ isLoading: true });
       const result = await BaseCrudService.getAll<Member>('members');
       set({ members: result.items || [] });
     } catch (error) {
       console.error('Error loading members:', error);
       set({ members: [] });
-    } finally {
-      set({ isLoading: false });
     }
   },
 
   loadCostHistory: async () => {
     try {
-      set({ isLoading: true });
       const result = await BaseCrudService.getAll<CostEntry>('costhistory');
       set({ costHistory: result.items || [] });
     } catch (error) {
       console.error('Error loading cost history:', error);
       set({ costHistory: [] });
-    } finally {
-      set({ isLoading: false });
     }
   },
 
@@ -85,8 +79,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
         _id: crypto.randomUUID(),
       };
       await BaseCrudService.create('members', newMember);
-      // Reload members to get real-time sync
-      await get().loadMembers();
+      const result = await BaseCrudService.getAll<Member>('members');
+      set({ members: result.items || [] });
     } catch (error) {
       console.error('Error adding member:', error);
     }
@@ -95,8 +89,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   editMember: async (_id, updates) => {
     try {
       await BaseCrudService.update('members', { _id, ...updates });
-      // Reload members to get real-time sync
-      await get().loadMembers();
+      const result = await BaseCrudService.getAll<Member>('members');
+      set({ members: result.items || [] });
     } catch (error) {
       console.error('Error editing member:', error);
     }
@@ -105,8 +99,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   deleteMember: async (_id) => {
     try {
       await BaseCrudService.delete('members', _id);
-      // Reload members to get real-time sync
-      await get().loadMembers();
+      const result = await BaseCrudService.getAll<Member>('members');
+      set({ members: result.items || [] });
     } catch (error) {
       console.error('Error deleting member:', error);
     }
@@ -120,8 +114,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
         transactionDate: new Date().toISOString().split('T')[0],
       };
       await BaseCrudService.create('costhistory', newEntry);
-      // Reload cost history to get real-time sync
-      await get().loadCostHistory();
+      const result = await BaseCrudService.getAll<CostEntry>('costhistory');
+      set({ costHistory: result.items || [] });
     } catch (error) {
       console.error('Error adding cost entry:', error);
     }
@@ -130,8 +124,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
   editCostEntry: async (_id, updates) => {
     try {
       await BaseCrudService.update('costhistory', { _id, ...updates });
-      // Reload cost history to get real-time sync
-      await get().loadCostHistory();
+      const result = await BaseCrudService.getAll<CostEntry>('costhistory');
+      set({ costHistory: result.items || [] });
     } catch (error) {
       console.error('Error editing cost entry:', error);
     }
@@ -139,30 +133,24 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   deleteCostEntry: async (_id) => {
     try {
-      // Get the cost entry before deleting it
       const costEntry = get().costHistory.find(e => e._id === _id);
       
       if (costEntry) {
-        // If buyer is not "bazar", reduce the member's amount
-        if (costEntry.buyer.toLowerCase() !== 'bazar') {
+        if (costEntry.buyer.toLowerCase() !== 'bazar' && costEntry.buyer.toLowerCase() !== 'from bazar money') {
           const member = get().members.find(m => m.name.toLowerCase() === costEntry.buyer.toLowerCase());
           if (member) {
-            // Reduce the member's amount by the cost amount
             await BaseCrudService.update('members', {
               _id: member._id,
               amount: member.amount - costEntry.amount,
             });
           }
         }
-        // If buyer is "bazar", the amount is automatically added back to available balance
-        // (since it was deducted from available when the cost was added)
       }
       
-      // Delete the cost entry
       await BaseCrudService.delete('costhistory', _id);
-      // Reload both members and cost history to get real-time sync
-      await get().loadMembers();
-      await get().loadCostHistory();
+      const membersResult = await BaseCrudService.getAll<Member>('members');
+      const costResult = await BaseCrudService.getAll<CostEntry>('costhistory');
+      set({ members: membersResult.items || [], costHistory: costResult.items || [] });
     } catch (error) {
       console.error('Error deleting cost entry:', error);
     }
@@ -191,8 +179,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
           _id,
           amount: member.amount + amount,
         });
-        // Reload members to get real-time sync
-        await get().loadMembers();
+        const result = await BaseCrudService.getAll<Member>('members');
+        set({ members: result.items || [] });
       }
     } catch (error) {
       console.error('Error updating member amount:', error);
@@ -201,26 +189,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   resetAll: async () => {
     try {
-      set({ isLoading: true });
-      
-      // Delete all members
       const members = get().members;
       for (const member of members) {
         await BaseCrudService.delete('members', member._id);
       }
       
-      // Delete all cost history
       const costHistory = get().costHistory;
       for (const entry of costHistory) {
         await BaseCrudService.delete('costhistory', entry._id);
       }
       
-      // Clear the store
       set({ members: [], costHistory: [] });
     } catch (error) {
       console.error('Error resetting all data:', error);
-    } finally {
-      set({ isLoading: false });
     }
   },
 
@@ -231,7 +212,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       clearInterval(existingInterval);
     }
 
-    // Set up new interval to refresh every 5 seconds (reduced from 1 second to avoid overload)
+    // Set up new interval to refresh every 10 seconds
     const interval = setInterval(async () => {
       try {
         await get().loadMembers();
@@ -239,7 +220,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       } catch (error) {
         console.error('Error in auto-refresh:', error);
       }
-    }, 5000);
+    }, 10000);
 
     set({ autoRefreshInterval: interval });
   },

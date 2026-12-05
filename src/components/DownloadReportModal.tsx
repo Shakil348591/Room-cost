@@ -27,62 +27,62 @@ export default function DownloadReportModal({
   // Get last 10 days of cost history
   const last10Days = costHistory.slice(0, 10);
 
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!reportRef.current) return;
     
     setIsDownloading(true);
     try {
-      // Dynamically import html2canvas only when needed
-      const html2canvas = (await import('html2canvas')).default;
+      // Generate CSV content
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-IN');
       
-      // Use html2canvas to convert the report div to a canvas with high quality settings
-      const canvas = await html2canvas(reportRef.current, {
-        scale: 3, // Higher scale for better quality
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        allowTaint: true,
-        imageTimeout: 0,
-        windowHeight: reportRef.current.scrollHeight,
-        windowWidth: reportRef.current.scrollWidth,
+      let csvContent = 'Cost Sharing Report\n';
+      csvContent += `Generated on ${dateStr}\n\n`;
+      
+      csvContent += 'Available Balance\n';
+      csvContent += `₹${availableBalance.toLocaleString()}\n\n`;
+      
+      csvContent += 'Member Contributions\n';
+      csvContent += 'Member,Paid,Balance\n';
+      
+      members.forEach((member) => {
+        const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
+        const balanceAmount = member.amount - perPersonCost;
+        csvContent += `${member.name},₹${member.amount},${balanceAmount >= 0 ? '+' : ''}₹${balanceAmount.toFixed(2)}\n`;
       });
-
-      // Convert canvas to PNG blob (better universal compatibility than JPG)
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            alert('Failed to generate image. Please try again.');
-            setIsDownloading(false);
-            return;
-          }
-
-          // Create download link with readable date format
-          const now = new Date();
-          const dateStr = now.toLocaleDateString('en-IN', { 
-            year: 'numeric', 
-            month: '2-digit', 
-            day: '2-digit' 
-          }).replace(/\//g, '-');
-          
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `Cost-Report-${dateStr}.png`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          
-          // Clean up
-          setTimeout(() => {
-            URL.revokeObjectURL(url);
-          }, 100);
-          
-          setIsDownloading(false);
-        },
-        'image/png'
-      );
+      
+      csvContent += '\nTotal Paid\n';
+      csvContent += `₹${totalPaid.toLocaleString()}\n\n`;
+      
+      csvContent += 'Cost History (Last 10 Days)\n';
+      csvContent += 'Date,Buyer,Reason,Amount\n';
+      
+      costHistory.slice(0, 10).forEach((entry) => {
+        csvContent += `${entry.transactionDate},${entry.buyer},${entry.reason},₹${entry.amount}\n`;
+      });
+      
+      // Create and download CSV file
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      const dateForFile = now.toLocaleDateString('en-IN', { 
+        year: 'numeric', 
+        month: '2-digit', 
+        day: '2-digit' 
+      }).replace(/\//g, '-');
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `Cost-Report-${dateForFile}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      setIsDownloading(false);
     } catch (error) {
-      alert('Error creating image. Please try again.');
+      alert('Error creating report. Please try again.');
       console.error('Error downloading report:', error);
       setIsDownloading(false);
     }
