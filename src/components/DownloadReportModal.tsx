@@ -27,60 +27,232 @@ export default function DownloadReportModal({
   // Get last 10 days of cost history
   const last10Days = costHistory.slice(0, 10);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!reportRef.current) return;
     
     setIsDownloading(true);
     try {
-      // Generate CSV content
-      const now = new Date();
-      const dateStr = now.toLocaleDateString('en-IN');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Could not get canvas context');
+
+      // Set canvas dimensions (A4 size at 96 DPI)
+      const width = 794; // 210mm at 96 DPI
+      const height = 1123; // 297mm at 96 DPI
+      canvas.width = width;
+      canvas.height = height;
+
+      // Fill white background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      // Set text properties
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 32px Arial';
       
-      let csvContent = 'Cost Sharing Report\n';
-      csvContent += `Generated on ${dateStr}\n\n`;
+      let yPos = 40;
+      const lineHeight = 20;
+      const margin = 40;
+      const contentWidth = width - 2 * margin;
+
+      // Helper function to draw text with wrapping
+      const drawText = (text, fontSize, bold = false, color = '#000000') => {
+        ctx.fillStyle = color;
+        ctx.font = `${bold ? 'bold' : 'normal'} ${fontSize}px Arial`;
+        ctx.fillText(text, margin, yPos);
+        yPos += lineHeight + 5;
+      };
+
+      // Helper function to draw a box
+      const drawBox = (bgColor, borderColor, content, height) => {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(margin, yPos, contentWidth, height);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(margin, yPos, contentWidth, height);
+        yPos += height + 15;
+      };
+
+      // Title
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Cost Sharing Report', width / 2, yPos);
+      ctx.textAlign = 'left';
+      yPos += 40;
+
+      // Date
+      ctx.font = '14px Arial';
+      ctx.fillStyle = '#666666';
+      ctx.fillText(`Generated on ${new Date().toLocaleDateString()}`, margin, yPos);
+      yPos += 30;
+
+      // Available Balance Box
+      ctx.fillStyle = '#f0f9ff';
+      ctx.fillRect(margin, yPos, contentWidth, 60);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(margin, yPos, contentWidth, 60);
       
-      csvContent += 'Available Balance\n';
-      csvContent += `₹${availableBalance.toLocaleString()}\n\n`;
+      ctx.fillStyle = '#666666';
+      ctx.font = '14px Arial';
+      ctx.fillText('Available Balance', margin + 15, yPos + 20);
       
-      csvContent += 'Member Contributions\n';
-      csvContent += 'Member,Paid,Balance\n';
-      
-      members.forEach((member) => {
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText(`₹${availableBalance.toLocaleString()}`, margin + 15, yPos + 50);
+      yPos += 75;
+
+      // Member Contributions Header
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 18px Arial';
+      ctx.fillText('Member Contributions', margin, yPos);
+      yPos += 30;
+
+      // Member Contributions Table
+      const tableStartY = yPos;
+      ctx.fillStyle = '#f3f4f6';
+      ctx.fillRect(margin, yPos, contentWidth, 25);
+      ctx.strokeStyle = '#d1d5db';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(margin, yPos, contentWidth, 25);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 12px Arial';
+      ctx.fillText('Member', margin + 10, yPos + 17);
+      ctx.textAlign = 'right';
+      ctx.fillText('Paid', width - margin - 100, yPos + 17);
+      ctx.fillText('Balance', width - margin - 10, yPos + 17);
+      ctx.textAlign = 'left';
+      yPos += 25;
+
+      // Member rows
+      members.forEach((member, idx) => {
         const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
         const balanceAmount = member.amount - perPersonCost;
-        csvContent += `${member.name},₹${member.amount},${balanceAmount >= 0 ? '+' : ''}₹${balanceAmount.toFixed(2)}\n`;
+        
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f9fafb';
+        ctx.fillRect(margin, yPos, contentWidth, 20);
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(margin, yPos, contentWidth, 20);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = '12px Arial';
+        ctx.fillText(member.name, margin + 10, yPos + 14);
+        
+        ctx.fillStyle = '#16a34a';
+        ctx.textAlign = 'right';
+        ctx.fillText(`₹${member.amount}`, width - margin - 100, yPos + 14);
+        
+        ctx.fillStyle = balanceAmount >= 0 ? '#16a34a' : '#dc2626';
+        ctx.fillText(`${balanceAmount >= 0 ? '+' : ''}₹${balanceAmount.toFixed(2)}`, width - margin - 10, yPos + 14);
+        ctx.textAlign = 'left';
+        
+        yPos += 20;
       });
-      
-      csvContent += '\nTotal Paid\n';
-      csvContent += `₹${totalPaid.toLocaleString()}\n\n`;
-      
-      csvContent += 'Cost History (Last 10 Days)\n';
-      csvContent += 'Date,Buyer,Reason,Amount\n';
-      
-      costHistory.slice(0, 10).forEach((entry) => {
-        csvContent += `${entry.transactionDate},${entry.buyer},${entry.reason},₹${entry.amount}\n`;
+
+      yPos += 15;
+
+      // Total Paid Box
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(margin, yPos, contentWidth, 50);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(margin, yPos, contentWidth, 50);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('Total Paid', margin + 15, yPos + 20);
+      ctx.font = 'bold 24px Arial';
+      ctx.textAlign = 'right';
+      ctx.fillText(`₹${totalPaid.toLocaleString()}`, width - margin - 15, yPos + 35);
+      ctx.textAlign = 'left';
+      yPos += 65;
+
+      // Cost History Header
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 18px Arial';
+      ctx.fillText('Cost History (Last 10 Days)', margin, yPos);
+      yPos += 30;
+
+      // Cost History Table Header
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(margin, yPos, contentWidth, 25);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(margin, yPos, contentWidth, 25);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 11px Arial';
+      ctx.fillText('Date', margin + 10, yPos + 17);
+      ctx.fillText('Buyer', margin + 150, yPos + 17);
+      ctx.fillText('Reason', margin + 300, yPos + 17);
+      ctx.textAlign = 'right';
+      ctx.fillText('Amount', width - margin - 10, yPos + 17);
+      ctx.textAlign = 'left';
+      yPos += 25;
+
+      // Cost History rows
+      costHistory.slice(0, 10).forEach((entry, idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#fafaf9';
+        ctx.fillRect(margin, yPos, contentWidth, 18);
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(margin, yPos, contentWidth, 18);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = '11px Arial';
+        ctx.fillText(String(entry.transactionDate).substring(0, 10), margin + 10, yPos + 13);
+        ctx.fillText(entry.buyer, margin + 150, yPos + 13);
+        ctx.fillText(entry.reason, margin + 300, yPos + 13);
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 11px Arial';
+        ctx.fillText(`₹${entry.amount}`, width - margin - 10, yPos + 13);
+        ctx.textAlign = 'left';
+        
+        yPos += 18;
       });
-      
-      // Create and download CSV file
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      const url = URL.createObjectURL(blob);
-      
-      const dateForFile = now.toLocaleDateString('en-IN', { 
-        year: 'numeric', 
-        month: '2-digit', 
-        day: '2-digit' 
-      }).replace(/\//g, '-');
-      
-      link.setAttribute('href', url);
-      link.setAttribute('download', `Cost-Report-${dateForFile}.csv`);
-      link.style.visibility = 'hidden';
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      setIsDownloading(false);
+
+      // Footer
+      yPos = height - 40;
+      ctx.strokeStyle = '#d1d5db';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(margin, yPos);
+      ctx.lineTo(width - margin, yPos);
+      ctx.stroke();
+
+      ctx.fillStyle = '#666666';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Confirm by Shakil Ahmed', width / 2, yPos + 25);
+
+      // Convert canvas to PNG and download
+      canvas.toBlob((blob) => {
+        if (!blob) throw new Error('Could not create blob');
+        
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        const now = new Date();
+        const dateForFile = now.toLocaleDateString('en-IN', { 
+          year: 'numeric', 
+          month: '2-digit', 
+          day: '2-digit' 
+        }).replace(/\//g, '-');
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', `Cost-Report-${dateForFile}.png`);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+        setIsDownloading(false);
+      }, 'image/png');
     } catch (error) {
       alert('Error creating report. Please try again.');
       console.error('Error downloading report:', error);
