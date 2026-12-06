@@ -149,7 +149,7 @@ export default function HomePage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 flex justify-between items-center border border-blue-100 shadow-sm"
+              className="hidden bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 flex justify-between items-center border border-blue-100 shadow-sm"
             >
               <span className="text-sm font-semibold text-gray-700">Total Paid</span>
               <span className="text-2xl font-bold text-gray-900">₹{totalPaid.toLocaleString()}</span>
