@@ -112,18 +112,43 @@ export default function AdminPage() {
 
   const handleAddOrEditCostEntry = async () => {
     if (costFormData.buyer && costFormData.amount && costFormData.reason) {
+      const amount = parseInt(costFormData.amount);
+      
       if (editingCostEntry) {
+        // When editing, calculate the difference and update member amount accordingly
+        const amountDifference = amount - editingCostEntry.amount;
+        
+        // If buyer is a member (not "Bazar" or "From bazar money"), update their amount
+        if (costFormData.buyer.toLowerCase() !== 'bazar' && costFormData.buyer.toLowerCase() !== 'from bazar money') {
+          const member = members.find(m => m.name.toLowerCase() === costFormData.buyer.toLowerCase());
+          if (member) {
+            await editMember(member._id, {
+              amount: member.amount + amountDifference,
+            });
+          }
+        }
+        
         await editCostEntry(editingCostEntry._id, {
           buyer: costFormData.buyer,
-          amount: parseInt(costFormData.amount),
+          amount: amount,
           reason: costFormData.reason,
           category: costFormData.category,
         });
         setEditingCostEntry(null);
       } else {
+        // When adding new entry, update member amount if it's a member
+        if (costFormData.buyer.toLowerCase() !== 'bazar' && costFormData.buyer.toLowerCase() !== 'from bazar money') {
+          const member = members.find(m => m.name.toLowerCase() === costFormData.buyer.toLowerCase());
+          if (member) {
+            await editMember(member._id, {
+              amount: member.amount + amount,
+            });
+          }
+        }
+        
         await addCostEntry({
           buyer: costFormData.buyer,
-          amount: parseInt(costFormData.amount),
+          amount: amount,
           reason: costFormData.reason,
           category: costFormData.category,
         });
