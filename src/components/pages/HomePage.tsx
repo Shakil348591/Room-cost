@@ -84,11 +84,21 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="rounded-2xl p-6 shadow-sm bg-[#ad895bff]"
+            className="rounded-2xl p-6 shadow-sm bg-[#ad895bff] flex items-center justify-between"
           >
             <div>
               <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
               <p className="text-4xl font-bold text-secondary-foreground">₹{availableBalance.toLocaleString()}</p>
+            </div>
+            
+            {/* Calculation Preview */}
+            <div className="text-right text-xs text-secondary-foreground space-y-1">
+              <div className="flex flex-col gap-1">
+                <div>Total paid = ₹{totalPaid.toLocaleString()}</div>
+                <div>Total cost = ₹{totalCost.toLocaleString()}</div>
+                <div className="border-t border-secondary-foreground my-1"></div>
+                <div className="font-semibold">Available amt = ₹{availableBalance.toLocaleString()}</div>
+              </div>
             </div>
           </motion.div>
 
