@@ -74,3 +74,26 @@ export interface Members {
   /** @wixFieldType boolean */
   isActive?: boolean;
 }
+
+
+/**
+ * Collection ID: membertransactions
+ * Interface for MemberTransactions
+ */
+export interface MemberTransactions {
+  _id: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+  /** @wixFieldType datetime */
+  transactionDate?: Date | string;
+  /** @wixFieldType text */
+  memberId?: string;
+  /** @wixFieldType number */
+  amount?: number;
+  /** @wixFieldType text */
+  transactionType?: string;
+  /** @wixFieldType text */
+  notes?: string;
+  /** @wixFieldType text */
+  currency?: string;
+}
