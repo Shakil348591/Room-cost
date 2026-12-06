@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, IndianRupee } from 'lucide-react';
-import { Member, CostEntry } from '@/store/appStore';
+import { X, Calendar, IndianRupee, Plus } from 'lucide-react';
+import { Member, CostEntry, useAppStore } from '@/store/appStore';
 
 interface MemberPaymentHistoryModalProps {
   isOpen: boolean;
@@ -16,6 +16,14 @@ export default function MemberPaymentHistoryModal({
   costHistory,
   onClose,
 }: MemberPaymentHistoryModalProps) {
+  const [showAddMoneyFlow, setShowAddMoneyFlow] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
+  const [codeVerified, setCodeVerified] = useState(false);
+  const [amountInput, setAmountInput] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const { addCostEntry, updateMemberAmount } = useAppStore();
+
   if (!member) return null;
 
   // Filter cost history for this member
@@ -24,6 +32,53 @@ export default function MemberPaymentHistoryModal({
   );
 
   const totalPaid = memberPayments.reduce((sum, entry) => sum + entry.amount, 0);
+
+  const handleVerifyCode = () => {
+    setErrorMessage('');
+    if (codeInput === '7086363614') {
+      setCodeVerified(true);
+      setCodeInput('');
+    } else {
+      setErrorMessage('Invalid code. Please try again.');
+      setCodeInput('');
+    }
+  };
+
+  const handleAddMoney = async () => {
+    setErrorMessage('');
+    const amount = parseFloat(amountInput);
+    
+    if (!amountInput || amount <= 0) {
+      setErrorMessage('Please enter a valid amount');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      // Add cost entry
+      await addCostEntry({
+        buyer: member.name,
+        amount: amount,
+        reason: 'added to bazar Bank',
+        category: 'Added Money',
+        transactionDate: new Date().toISOString().split('T')[0],
+        currency: 'INR',
+      });
+
+      // Update member amount
+      await updateMemberAmount(member._id, amount);
+
+      // Reset form
+      setAmountInput('');
+      setCodeVerified(false);
+      setShowAddMoneyFlow(false);
+    } catch (error) {
+      setErrorMessage('Failed to add money. Please try again.');
+      console.error('Error adding money:', error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -136,7 +191,16 @@ export default function MemberPaymentHistoryModal({
             </div>
 
             {/* Footer Action */}
-            <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6">
+            <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 space-y-3">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setShowAddMoneyFlow(true)}
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="w-5 h-5" />
+                Add Money
+              </motion.button>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -149,6 +213,147 @@ export default function MemberPaymentHistoryModal({
           </motion.div>
         </motion.div>
       )}
+
+      {/* Add Money Modal */}
+      <AnimatePresence>
+        {showAddMoneyFlow && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4"
+            onClick={() => setShowAddMoneyFlow(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden"
+            >
+              {/* Header */}
+              <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-200 p-6 flex items-center justify-between">
+                <h3 className="text-xl font-bold text-gray-800">Add Money</h3>
+                <button
+                  onClick={() => {
+                    setShowAddMoneyFlow(false);
+                    setCodeVerified(false);
+                    setCodeInput('');
+                    setAmountInput('');
+                    setErrorMessage('');
+                  }}
+                  className="text-gray-500 hover:text-gray-700 transition-colors p-2 hover:bg-gray-100 rounded-full"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 space-y-4">
+                {!codeVerified ? (
+                  <>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Enter 10-Digit Code
+                      </label>
+                      <input
+                        type="password"
+                        value={codeInput}
+                        onChange={(e) => setCodeInput(e.target.value.slice(0, 10))}
+                        placeholder="Enter code"
+                        maxLength={10}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      />
+                      <p className="text-xs text-gray-500 mt-2">
+                        {codeInput.length}/10 digits
+                      </p>
+                    </div>
+
+                    {errorMessage && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"
+                      >
+                        {errorMessage}
+                      </motion.div>
+                    )}
+
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleVerifyCode}
+                      disabled={codeInput.length !== 10}
+                      className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                    >
+                      Verify Code
+                    </motion.button>
+                  </>
+                ) : (
+                  <>
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-green-50 border border-green-200 px-4 py-3 rounded-lg text-sm text-green-700 font-semibold"
+                    >
+                      ✓ Code verified successfully
+                    </motion.div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Amount to Add (₹)
+                      </label>
+                      <input
+                        type="number"
+                        value={amountInput}
+                        onChange={(e) => setAmountInput(e.target.value)}
+                        placeholder="Enter amount"
+                        min="0"
+                        step="1"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                      />
+                    </div>
+
+                    {errorMessage && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"
+                      >
+                        {errorMessage}
+                      </motion.div>
+                    )}
+
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleAddMoney}
+                      disabled={isProcessing || !amountInput}
+                      className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                    >
+                      {isProcessing ? 'Processing...' : 'Add Money'}
+                    </motion.button>
+
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => {
+                        setCodeVerified(false);
+                        setCodeInput('');
+                        setAmountInput('');
+                        setErrorMessage('');
+                      }}
+                      className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors"
+                    >
+                      Back
+                    </motion.button>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AnimatePresence>
   );
 }
