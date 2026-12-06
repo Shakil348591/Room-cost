@@ -84,11 +84,11 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-white rounded-2xl p-6 shadow-sm"
+            className="rounded-2xl p-6 shadow-sm bg-[#ad895bff]"
           >
             <div>
-              <h3 className="text-sm text-gray-500 mb-2">Available Balance</h3>
-              <p className="text-4xl font-bold text-gray-800">₹{availableBalance.toLocaleString()}</p>
+              <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
+              <p className="text-4xl font-bold text-secondary-foreground">₹{availableBalance.toLocaleString()}</p>
             </div>
           </motion.div>
 
@@ -176,7 +176,6 @@ export default function HomePage() {
           </motion.div>
         </div>
       </main>
-
       {/* Floating Add Cost Button - Moved lower */}
       <motion.button
         whileHover={{ scale: 1.1 }}
@@ -186,7 +185,6 @@ export default function HomePage() {
       >
         Add Cost
       </motion.button>
-
       {/* Add Cost Modal */}
       <AnimatePresence>
         {isModalOpen && (
@@ -277,7 +275,6 @@ export default function HomePage() {
           </motion.div>
         )}
       </AnimatePresence>
-
       {/* Entry Detail Modal */}
       <AnimatePresence>
         {selectedEntry && (
@@ -339,10 +336,8 @@ export default function HomePage() {
           </motion.div>
         )}
       </AnimatePresence>
-
       <QRCodeSection />
       <Footer />
-
       {/* Download Report Modal */}
       <DownloadReportModal
         isOpen={showDownloadModal}
