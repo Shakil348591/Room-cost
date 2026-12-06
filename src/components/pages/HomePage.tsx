@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import QRCodeSection from '@/components/QRCodeSection';
 import DownloadReportModal from '@/components/DownloadReportModal';
+import MemberPaymentHistoryModal from '@/components/MemberPaymentHistoryModal';
 import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
@@ -13,6 +14,7 @@ export default function HomePage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
+  const [selectedMember, setSelectedMember] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
@@ -121,7 +123,8 @@ export default function HomePage() {
                   <motion.div
                     key={member._id}
                     whileHover={{ x: 4 }}
-                    className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all"
+                    onClick={() => setSelectedMember(member)}
+                    className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md"
                   >
                     <div className="flex items-center gap-3">
                       <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden`}>
@@ -357,6 +360,13 @@ export default function HomePage() {
         availableBalance={availableBalance}
         totalPaid={totalPaid}
         totalCost={totalCost}
+      />
+      {/* Member Payment History Modal */}
+      <MemberPaymentHistoryModal
+        isOpen={!!selectedMember}
+        member={selectedMember}
+        costHistory={costHistory}
+        onClose={() => setSelectedMember(null)}
       />
     </div>
   );
