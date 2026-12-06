@@ -175,27 +175,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
     try {
       const member = get().members.find(m => m._id === _id);
       if (member) {
-        // Update member amount
+        // Only update member amount - do NOT add to cost history
+        // This ensures "Add Money" only increases available balance, not costs
         await BaseCrudService.update('members', {
           _id,
           amount: member.amount + amount,
         });
         
-        // Also create a cost history entry so it shows in member's payment history
-        const newEntry = {
-          _id: crypto.randomUUID(),
-          buyer: member.name,
-          amount: amount,
-          reason: 'added to bazar Bank',
-          category: 'Payment',
-          transactionDate: new Date().toISOString().split('T')[0],
-        };
-        await BaseCrudService.create('costhistory', newEntry);
-        
-        // Reload both members and cost history
+        // Reload members only
         const membersResult = await BaseCrudService.getAll<Member>('members');
-        const costResult = await BaseCrudService.getAll<CostEntry>('costhistory');
-        set({ members: membersResult.items || [], costHistory: costResult.items || [] });
+        set({ members: membersResult.items || [] });
       }
     } catch (error) {
       console.error('Error updating member amount:', error);
