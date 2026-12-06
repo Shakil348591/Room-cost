@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera } from 'lucide-react';
+import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
+const ADMIN_PASSCODE = '7086';
+
 export default function AdminPage() {
   const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory } = useAppStore();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passcode, setPasscode] = useState('');
+  const [passcodeError, setPasscodeError] = useState('');
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
@@ -29,6 +34,23 @@ export default function AdminPage() {
     loadMembers();
     loadCostHistory();
   }, [loadMembers, loadCostHistory]);
+
+  const handlePasscodeSubmit = () => {
+    if (passcode === ADMIN_PASSCODE) {
+      setIsAuthenticated(true);
+      setPasscode('');
+      setPasscodeError('');
+    } else {
+      setPasscodeError('Invalid passcode. Please try again.');
+      setPasscode('');
+    }
+  };
+
+  const handlePasscodeKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handlePasscodeSubmit();
+    }
+  };
 
   const colors = ['bg-orange-400', 'bg-amber-400', 'bg-blue-600', 'bg-gray-600', 'bg-gray-700', 'bg-orange-600', 'bg-red-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500'];
 
@@ -161,6 +183,69 @@ export default function AdminPage() {
       reader.readAsDataURL(file);
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
+        <Header />
+        <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className="bg-white rounded-2xl p-8 shadow-lg max-w-sm w-full"
+          >
+            <div className="flex justify-center mb-6">
+              <div className="bg-blue-100 p-4 rounded-full">
+                <Lock className="w-8 h-8 text-blue-600" />
+              </div>
+            </div>
+            
+            <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">Admin Access</h1>
+            <p className="text-center text-gray-600 mb-6">Enter the 4-digit passcode to access the admin panel</p>
+            
+            <div className="space-y-4">
+              <div>
+                <input
+                  type="password"
+                  value={passcode}
+                  onChange={(e) => {
+                    setPasscode(e.target.value.slice(0, 4));
+                    setPasscodeError('');
+                  }}
+                  onKeyPress={handlePasscodeKeyPress}
+                  placeholder="••••"
+                  maxLength={4}
+                  className="w-full border-2 border-gray-300 rounded-lg p-4 text-center text-3xl font-bold tracking-widest focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                />
+              </div>
+              
+              {passcodeError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700 text-center"
+                >
+                  {passcodeError}
+                </motion.div>
+              )}
+              
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handlePasscodeSubmit}
+                disabled={passcode.length !== 4}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+              >
+                Unlock Admin Panel
+              </motion.button>
+            </div>
+          </motion.div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
