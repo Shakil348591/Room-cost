@@ -24,7 +24,6 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
       >
         <Menu className="w-6 h-6 text-gray-800" />
       </motion.button>
-
       {/* Full-Screen Menu Overlay */}
       <AnimatePresence>
         {isOpen && (
@@ -37,7 +36,6 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
           />
         )}
       </AnimatePresence>
-
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -76,7 +74,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                       setIsOpen(false);
                     }
                   }}
-                  className="w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white"
+                  className="w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white bg-destructive"
                 >
                   <Download className="w-5 h-5" />
                   Download Information
