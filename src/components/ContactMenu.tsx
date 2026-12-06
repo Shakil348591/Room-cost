@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Instagram, Phone, Download } from 'lucide-react';
+import { Menu, X, Instagram, Phone, Download, MessageCircle } from 'lucide-react';
 import { useAppStore } from '@/store/appStore';
 
 interface ContactMenuProps {
@@ -91,6 +91,19 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                   <Phone className="w-5 h-5" />
                   Member Information
                 </motion.button>
+
+                <motion.a
+                  href="https://chat.whatsapp.com/KuCxtb5OtRxKkwIam2gC8a?s=cl&p=a&iam=2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setIsOpen(false)}
+                  className="w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  WhatsApp group
+                </motion.a>
               </div>
             )}
 
