@@ -22,7 +22,7 @@ export default function MemberPaymentHistoryModal({
   const [amountInput, setAmountInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const { addCostEntry, updateMemberAmount } = useAppStore();
+  const { updateMemberAmount } = useAppStore();
 
   if (!member) return null;
 
@@ -55,17 +55,7 @@ export default function MemberPaymentHistoryModal({
 
     setIsProcessing(true);
     try {
-      // Add cost entry
-      await addCostEntry({
-        buyer: member.name,
-        amount: amount,
-        reason: 'added to bazar Bank',
-        category: 'Added Money',
-        transactionDate: new Date().toISOString().split('T')[0],
-        currency: 'INR',
-      });
-
-      // Update member amount
+      // Only update member amount - do NOT add to cost history
       await updateMemberAmount(member._id, amount);
 
       // Reset form
