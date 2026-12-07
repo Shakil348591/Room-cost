@@ -175,16 +175,7 @@ export default function MemberPaymentHistoryModal({
                           <div className="text-right">
                             <p className="text-lg font-bold text-green-600">₹{transaction.amount}</p>
                           </div>
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => handleDeleteTransaction(transaction._id)}
-                            disabled={deletingId === transaction._id}
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors disabled:opacity-50"
-                            title="Delete transaction"
-                          >
-                            <Trash2 className="w-5 h-5" />
-                          </motion.button>
+
                         </div>
                       </div>
                       {transaction.notes && (
@@ -237,7 +228,6 @@ export default function MemberPaymentHistoryModal({
           </motion.div>
         </motion.div>
       )}
-
       {/* Add Money Modal */}
       <AnimatePresence>
         {showAddMoneyFlow && (
