@@ -37,6 +37,10 @@ export default function MemberPaymentHistoryModal({
     (entry) => entry.memberId === member._id
   );
 
+  // Calculate total balance: member's current amount (which includes all transactions)
+  const totalBalance = member.amount;
+  
+  // For display purposes, show the sum of cost history for this member
   const totalPaid = memberPayments.reduce((sum, entry) => sum + entry.amount, 0);
 
   const handleVerifyCode = () => {
@@ -122,10 +126,10 @@ export default function MemberPaymentHistoryModal({
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-6 border border-green-200 shadow-sm"
               >
-                <p className="text-sm text-gray-600 mb-2">Total Amount Paid</p>
-                <p className="text-4xl font-bold text-green-600">₹{totalPaid.toLocaleString()}</p>
+                <p className="text-sm text-gray-600 mb-2">Total Balance</p>
+                <p className="text-4xl font-bold text-green-600">₹{totalBalance.toLocaleString()}</p>
                 <p className="text-xs text-gray-500 mt-3">
-                  {memberPayments.length} transaction{memberPayments.length !== 1 ? 's' : ''}
+                  {memberHistory.length} transaction{memberHistory.length !== 1 ? 's' : ''}
                 </p>
               </motion.div>
             </div>
