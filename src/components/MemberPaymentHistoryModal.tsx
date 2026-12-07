@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, IndianRupee, Plus } from 'lucide-react';
+import { X, Calendar, IndianRupee, Plus, Trash2 } from 'lucide-react';
 import { Member, CostEntry, useAppStore } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 
@@ -23,7 +23,8 @@ export default function MemberPaymentHistoryModal({
   const [amountInput, setAmountInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const { updateMemberAmount, memberTransactions } = useAppStore();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { updateMemberAmount, memberTransactions, deleteMemberTransaction } = useAppStore();
 
   if (!member) return null;
 
@@ -77,6 +78,17 @@ export default function MemberPaymentHistoryModal({
       console.error('Error adding money:', error);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleDeleteTransaction = async (transactionId: string) => {
+    setDeletingId(transactionId);
+    try {
+      await deleteMemberTransaction(transactionId);
+    } catch (error) {
+      console.error('Error deleting transaction:', error);
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -159,8 +171,20 @@ export default function MemberPaymentHistoryModal({
                             </div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-lg font-bold text-green-600">₹{transaction.amount}</p>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-lg font-bold text-green-600">₹{transaction.amount}</p>
+                          </div>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => handleDeleteTransaction(transaction._id)}
+                            disabled={deletingId === transaction._id}
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors disabled:opacity-50"
+                            title="Delete transaction"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </motion.button>
                         </div>
                       </div>
                       {transaction.notes && (

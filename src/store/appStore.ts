@@ -45,6 +45,7 @@ interface AppStore {
   getTotalCost: () => number;
   updateMemberAmount: (_id: string, amount: number, isFromBazarMani?: boolean) => Promise<void>;
   addMemberTransaction: (memberId: string, amount: number, transactionType: string, notes?: string) => Promise<void>;
+  deleteMemberTransaction: (_id: string) => Promise<void>;
   resetAll: () => Promise<void>;
   startAutoRefresh: () => void;
   stopAutoRefresh: () => void;
@@ -236,6 +237,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
       set({ memberTransactions: result.items || [] });
     } catch (error) {
       console.error('Error adding member transaction:', error);
+    }
+  },
+
+  deleteMemberTransaction: async (_id) => {
+    try {
+      await BaseCrudService.delete('membertransactions', _id);
+      const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
+      set({ memberTransactions: result.items || [] });
+    } catch (error) {
+      console.error('Error deleting member transaction:', error);
     }
   },
 
