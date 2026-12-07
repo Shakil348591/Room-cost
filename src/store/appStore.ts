@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { BaseCrudService } from '@/integrations';
+import { MemberTransactions } from '@/entities';
 
 export interface Member {
   _id: string;
@@ -27,6 +28,7 @@ export interface CostEntry {
 interface AppStore {
   members: Member[];
   costHistory: CostEntry[];
+  memberTransactions: MemberTransactions[];
   isLoading: boolean;
   autoRefreshInterval: NodeJS.Timeout | null;
   addMember: (member: Omit<Member, '_id'>) => Promise<void>;
@@ -37,10 +39,12 @@ interface AppStore {
   deleteCostEntry: (_id: string) => Promise<void>;
   loadMembers: () => Promise<void>;
   loadCostHistory: () => Promise<void>;
+  loadMemberTransactions: () => Promise<void>;
   getTotalContribution: () => number;
   getTotalPaid: () => number;
   getTotalCost: () => number;
-  updateMemberAmount: (_id: string, amount: number) => Promise<void>;
+  updateMemberAmount: (_id: string, amount: number, isFromBazarMani?: boolean) => Promise<void>;
+  addMemberTransaction: (memberId: string, amount: number, transactionType: string, notes?: string) => Promise<void>;
   resetAll: () => Promise<void>;
   startAutoRefresh: () => void;
   stopAutoRefresh: () => void;
@@ -49,6 +53,7 @@ interface AppStore {
 export const useAppStore = create<AppStore>((set, get) => ({
   members: [],
   costHistory: [],
+  memberTransactions: [],
   isLoading: false,
   autoRefreshInterval: null,
 
@@ -69,6 +74,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
     } catch (error) {
       console.error('Error loading cost history:', error);
       set({ costHistory: [] });
+    }
+  },
+
+  loadMemberTransactions: async () => {
+    try {
+      const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
+      set({ memberTransactions: result.items || [] });
+    } catch (error) {
+      console.error('Error loading member transactions:', error);
+      set({ memberTransactions: [] });
     }
   },
 
@@ -171,23 +186,56 @@ export const useAppStore = create<AppStore>((set, get) => ({
     return state.costHistory.reduce((sum, c) => sum + c.amount, 0);
   },
 
-  updateMemberAmount: async (_id, amount) => {
+  updateMemberAmount: async (_id, amount, isFromBazarMani = false) => {
     try {
       const member = get().members.find(m => m._id === _id);
       if (member) {
-        // Only update member amount - do NOT add to cost history
-        // This ensures "Add Money" only increases available balance, not costs
+        // Update member amount
         await BaseCrudService.update('members', {
           _id,
           amount: member.amount + amount,
         });
         
-        // Reload members only
+        // If this is from "Add Money" (Bajar Mani), also add to member transactions
+        if (isFromBazarMani) {
+          const newTransaction = {
+            _id: crypto.randomUUID(),
+            memberId: _id,
+            amount: amount,
+            transactionType: 'Added to Bajar Mani',
+            transactionDate: new Date().toISOString(),
+            notes: `Added to ${member.name}'s Bajar Mani`,
+            currency: 'INR',
+          };
+          await BaseCrudService.create('membertransactions', newTransaction);
+        }
+        
+        // Reload members and transactions
         const membersResult = await BaseCrudService.getAll<Member>('members');
-        set({ members: membersResult.items || [] });
+        const transactionsResult = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
+        set({ members: membersResult.items || [], memberTransactions: transactionsResult.items || [] });
       }
     } catch (error) {
       console.error('Error updating member amount:', error);
+    }
+  },
+
+  addMemberTransaction: async (memberId, amount, transactionType, notes) => {
+    try {
+      const newTransaction = {
+        _id: crypto.randomUUID(),
+        memberId,
+        amount,
+        transactionType,
+        transactionDate: new Date().toISOString(),
+        notes,
+        currency: 'INR',
+      };
+      await BaseCrudService.create('membertransactions', newTransaction);
+      const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
+      set({ memberTransactions: result.items || [] });
+    } catch (error) {
+      console.error('Error adding member transaction:', error);
     }
   },
 
@@ -221,6 +269,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       try {
         await get().loadMembers();
         await get().loadCostHistory();
+        await get().loadMemberTransactions();
       } catch (error) {
         console.error('Error in auto-refresh:', error);
       }

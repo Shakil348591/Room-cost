@@ -10,7 +10,7 @@ import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
 export default function HomePage() {
-  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, loadMembers, loadCostHistory, startAutoRefresh, stopAutoRefresh } = useAppStore();
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, addMemberTransaction, loadMembers, loadCostHistory, loadMemberTransactions, startAutoRefresh, stopAutoRefresh } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
@@ -23,13 +23,14 @@ export default function HomePage() {
   useEffect(() => {
     loadMembers();
     loadCostHistory();
+    loadMemberTransactions();
     startAutoRefresh();
 
     // Cleanup: stop auto-refresh when component unmounts
     return () => {
       stopAutoRefresh();
     };
-  }, [loadMembers, loadCostHistory, startAutoRefresh, stopAutoRefresh]);
+  }, [loadMembers, loadCostHistory, loadMemberTransactions, startAutoRefresh, stopAutoRefresh]);
 
   const totalContribution = getTotalContribution();
   const totalPaid = getTotalContribution();
@@ -51,7 +52,7 @@ export default function HomePage() {
             reason: formData.reason,
           });
         } else {
-          // Regular member payment
+          // Regular member payment - add to BOTH cost history AND member transactions
           const member = members.find(m => m._id === formData.memberId);
           
           // Add cost entry to CMS
@@ -62,7 +63,15 @@ export default function HomePage() {
           });
           
           // Update member amount in CMS
-          await updateMemberAmount(formData.memberId, amount);
+          await updateMemberAmount(formData.memberId, amount, false);
+          
+          // Add to member transactions (for tracking member's payment history)
+          await addMemberTransaction(
+            formData.memberId,
+            amount,
+            'Cost Payment',
+            `Paid for ${formData.reason}`
+          );
         }
         
         setFormData({ memberId: '', amount: '', reason: '' });

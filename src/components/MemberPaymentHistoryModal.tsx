@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, IndianRupee, Plus } from 'lucide-react';
 import { Member, CostEntry, useAppStore } from '@/store/appStore';
+import { MemberTransactions } from '@/entities';
 
 interface MemberPaymentHistoryModalProps {
   isOpen: boolean;
@@ -22,13 +23,18 @@ export default function MemberPaymentHistoryModal({
   const [amountInput, setAmountInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const { updateMemberAmount } = useAppStore();
+  const { updateMemberAmount, memberTransactions } = useAppStore();
 
   if (!member) return null;
 
   // Filter cost history for this member
   const memberPayments = costHistory.filter(
     (entry) => entry.buyer.toLowerCase() === member.name.toLowerCase()
+  );
+
+  // Filter member transactions for this member
+  const memberHistory = memberTransactions.filter(
+    (entry) => entry.memberId === member._id
   );
 
   const totalPaid = memberPayments.reduce((sum, entry) => sum + entry.amount, 0);
@@ -55,8 +61,8 @@ export default function MemberPaymentHistoryModal({
 
     setIsProcessing(true);
     try {
-      // Only update member amount - do NOT add to cost history
-      await updateMemberAmount(member._id, amount);
+      // Update member amount AND add to member transactions with "Added to Bajar Mani" label
+      await updateMemberAmount(member._id, amount, true);
 
       // Reset form
       setAmountInput('');
@@ -126,11 +132,11 @@ export default function MemberPaymentHistoryModal({
 
             {/* Payment List */}
             <div className="flex-1 overflow-y-auto px-6 pb-6">
-              {memberPayments.length > 0 ? (
+              {memberHistory.length > 0 ? (
                 <div className="space-y-3">
-                  {memberPayments.map((payment, index) => (
+                  {memberHistory.map((transaction, index) => (
                     <motion.div
-                      key={payment._id}
+                      key={transaction._id}
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.05 }}
@@ -142,21 +148,21 @@ export default function MemberPaymentHistoryModal({
                             <IndianRupee className="w-5 h-5 text-blue-600" />
                           </div>
                           <div>
-                            <p className="font-semibold text-gray-800">{payment.reason}</p>
+                            <p className="font-semibold text-gray-800">{transaction.transactionType}</p>
                             <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
                               <Calendar className="w-3.5 h-3.5" />
-                              <span>{payment.transactionDate}</span>
+                              <span>{new Date(transaction.transactionDate || '').toLocaleDateString()}</span>
                             </div>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-lg font-bold text-green-600">₹{payment.amount}</p>
+                          <p className="text-lg font-bold text-green-600">₹{transaction.amount}</p>
                         </div>
                       </div>
-                      {payment.category && (
+                      {transaction.notes && (
                         <div className="flex items-center gap-2">
                           <span className="inline-block bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full">
-                            {payment.category}
+                            {transaction.notes}
                           </span>
                         </div>
                       )}
@@ -172,9 +178,9 @@ export default function MemberPaymentHistoryModal({
                   <div className="bg-gray-100 rounded-full p-6 mb-4">
                     <IndianRupee className="w-8 h-8 text-gray-400" />
                   </div>
-                  <p className="text-gray-600 font-medium">No payments yet</p>
+                  <p className="text-gray-600 font-medium">No history yet</p>
                   <p className="text-sm text-gray-500 mt-1">
-                    {member.name} hasn't made any payments
+                    {member.name}'s transactions will appear here
                   </p>
                 </motion.div>
               )}
