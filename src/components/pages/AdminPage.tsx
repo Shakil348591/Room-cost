@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock } from 'lucide-react';
+import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock, Calendar, IndianRupee } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
+import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
 
 const ADMIN_PASSCODE = '7086';
 
 export default function AdminPage() {
-  const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory } = useAppStore();
+  const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory, memberTransactions, loadMemberTransactions, deleteMemberTransaction, updateMemberAmount } = useAppStore();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
@@ -28,12 +29,14 @@ export default function AdminPage() {
   // Delete confirmation states
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
   const [deletingCostEntryId, setDeletingCostEntryId] = useState<string | null>(null);
+  const [deletingTransactionId, setDeletingTransactionId] = useState<string | null>(null);
 
   // Load data on component mount
   useEffect(() => {
     loadMembers();
     loadCostHistory();
-  }, [loadMembers, loadCostHistory]);
+    loadMemberTransactions();
+  }, [loadMembers, loadCostHistory, loadMemberTransactions]);
 
   const handlePasscodeSubmit = () => {
     if (passcode === ADMIN_PASSCODE) {
@@ -186,6 +189,23 @@ export default function AdminPage() {
     if (deletingCostEntryId) {
       await deleteCostEntry(deletingCostEntryId);
       setDeletingCostEntryId(null);
+    }
+  };
+
+  const handleDeleteTransaction = async (transactionId: string) => {
+    setDeletingTransactionId(transactionId);
+    try {
+      const transaction = memberTransactions.find(t => t._id === transactionId);
+      if (transaction) {
+        // Reverse the transaction amount from member's balance
+        await updateMemberAmount(transaction.memberId, -transaction.amount, false);
+        // Delete the transaction
+        await deleteMemberTransaction(transactionId);
+      }
+    } catch (error) {
+      console.error('Error deleting transaction:', error);
+    } finally {
+      setDeletingTransactionId(null);
     }
   };
 
@@ -432,10 +452,107 @@ export default function AdminPage() {
               )}
             </div>
           </motion.div>
+
+          {/* Member Transactions Management Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
+            className="bg-white rounded-2xl p-6 shadow-sm"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Member Transactions</h2>
+            </div>
+
+            {/* Members List with Transactions */}
+            <div className="space-y-4">
+              {members.length > 0 ? (
+                members.map((member) => {
+                  const memberTxns = memberTransactions.filter(t => t.memberId === member._id);
+                  return (
+                    <motion.div
+                      key={member._id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`${member.color} w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm`}>
+                            {member.avatar}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-gray-800">{member.name}</p>
+                            <p className="text-xs text-gray-500">{memberTxns.length} transaction{memberTxns.length !== 1 ? 's' : ''}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-gray-800">₹{member.amount}</p>
+                          <p className="text-xs text-gray-500">Current Balance</p>
+                        </div>
+                      </div>
+
+                      {/* Transactions for this member */}
+                      {memberTxns.length > 0 ? (
+                        <div className="space-y-2 bg-gray-50 rounded-lg p-3">
+                          {memberTxns.map((txn) => (
+                            <motion.div
+                              key={txn._id}
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-100"
+                            >
+                              <div className="flex items-center gap-3 flex-1">
+                                <div className="bg-blue-100 rounded-lg p-2">
+                                  <IndianRupee className="w-4 h-4 text-blue-600" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-semibold text-gray-800 truncate">{txn.transactionType}</p>
+                                  <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+                                    <Calendar className="w-3 h-3" />
+                                    <span>{new Date(txn.transactionDate || '').toLocaleDateString()}</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3 ml-2">
+                                <div className="text-right">
+                                  <p className="text-sm font-bold text-green-600">₹{txn.amount}</p>
+                                </div>
+                                <motion.button
+                                  whileHover={{ scale: 1.1 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  onClick={() => handleDeleteTransaction(txn._id)}
+                                  disabled={deletingTransactionId === txn._id}
+                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors disabled:opacity-50 flex-shrink-0"
+                                  title="Delete transaction"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </motion.button>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-3 text-gray-500 text-sm">
+                          No transactions yet
+                        </div>
+                      )}
+                    </motion.div>
+                  );
+                })
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">No members added yet.</p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Danger Zone Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15 }}
             className="bg-white rounded-2xl p-6 shadow-sm"
           >
             <h2 className="text-2xl font-bold text-gray-800 mb-6">Danger Zone</h2>
