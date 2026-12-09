@@ -214,12 +214,47 @@ export default function HomePage() {
       </main>
       {/* Floating Add Cost Button */}
       <div className="fixed bottom-20 right-8 z-40">
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors"
+        <motion.div
+          animate={{
+            boxShadow: [
+              '0 0 0 0 rgba(34, 197, 94, 0.4)',
+              '0 0 0 12px rgba(34, 197, 94, 0)',
+            ],
+          }}
+          transition={{
+            duration: 2,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+          className="relative"
         >
-          Add Cost
-        </button>
+          <motion.button
+            animate={{
+              scale: [1, 1.02, 1],
+            }}
+            transition={{
+              duration: 2.5,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            onClick={() => setIsModalOpen(true)}
+            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors relative"
+          >
+            Add Cost
+            {/* Inner glow ring */}
+            <motion.div
+              animate={{
+                opacity: [0.3, 0.5, 0.3],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              className="absolute inset-0 rounded-full border-2 border-green-300 pointer-events-none"
+            />
+          </motion.button>
+        </motion.div>
       </div>
       {/* Add Cost Modal */}
       <AnimatePresence>
