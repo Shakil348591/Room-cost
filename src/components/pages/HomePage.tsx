@@ -238,7 +238,7 @@ export default function HomePage() {
               ease: 'easeInOut',
             }}
             onClick={() => setIsModalOpen(true)}
-            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors relative"
+            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold transition-colors relative text-base"
           >
             Add Cost
             {/* Inner glow ring */}
