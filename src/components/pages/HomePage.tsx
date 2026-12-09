@@ -217,8 +217,11 @@ export default function HomePage() {
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 rounded-full bg-gradient-to-r from-green-400 via-blue-500 to-purple-600 p-0.5"
-          style={{ width: '100%', height: '100%' }}
+          className="absolute inset-0 rounded-full"
+          style={{
+            background: 'conic-gradient(from 0deg, #22c55e, #3b82f6, #a855f7, #22c55e)',
+            padding: '2px',
+          }}
         />
         <button
           onClick={() => setIsModalOpen(true)}
