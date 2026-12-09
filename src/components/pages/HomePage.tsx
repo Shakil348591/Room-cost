@@ -218,15 +218,14 @@ export default function HomePage() {
           animate={{ rotate: 360 }}
           transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
           className="absolute inset-0 rounded-full bg-gradient-to-r from-green-400 via-blue-500 to-purple-600 p-0.5"
+          style={{ width: '100%', height: '100%' }}
         />
-        <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
+        <button
           onClick={() => setIsModalOpen(true)}
-          className="relative bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm"
+          className="relative bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors"
         >
           Add Cost
-        </motion.button>
+        </button>
       </div>
       {/* Add Cost Modal */}
       <AnimatePresence>
