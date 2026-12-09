@@ -197,15 +197,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
           amount: member.amount + amount,
         });
         
-        // If this is from "Add Money" (Bajar Mani), also add to member transactions
+        // If this is from "Add Money" (Bazar Money), also add to member transactions
         if (isFromBazarMani) {
           const newTransaction = {
             _id: crypto.randomUUID(),
             memberId: _id,
             amount: amount,
-            transactionType: 'Added to Bajar Mani',
+            transactionType: 'Added to Bazar Money',
             transactionDate: new Date().toISOString(),
-            notes: `Added to ${member.name}'s Bajar Mani`,
+            notes: `Added to ${member.name}'s Bazar Money`,
             currency: 'INR',
           };
           await BaseCrudService.create('membertransactions', newTransaction);
