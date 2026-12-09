@@ -12,6 +12,11 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
   const [activeView, setActiveView] = useState<'menu' | 'members'>('menu');
   const { members } = useAppStore();
 
+  const handleCloseMenu = () => {
+    setIsOpen(false);
+    setActiveView('menu');
+  };
+
   return (
     <>
       {/* Hamburger Menu Button */}
@@ -32,7 +37,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black bg-opacity-50 z-40"
-            onClick={() => setIsOpen(false)}
+            onClick={handleCloseMenu}
           />
         )}
       </AnimatePresence>
@@ -54,7 +59,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setIsOpen(false)}
+                onClick={handleCloseMenu}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 aria-label="Close menu"
               >
@@ -71,7 +76,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                   onClick={() => {
                     if (onDownloadClick) {
                       onDownloadClick();
-                      setIsOpen(false);
+                      handleCloseMenu();
                     }
                   }}
                   className="w-full font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white bg-destructive"
@@ -96,7 +101,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                   rel="noopener noreferrer"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => setIsOpen(false)}
+                  onClick={handleCloseMenu}
                   className="w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
                 >
                   <MessageCircle className="w-5 h-5" />
