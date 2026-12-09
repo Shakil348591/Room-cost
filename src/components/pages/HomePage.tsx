@@ -212,43 +212,74 @@ export default function HomePage() {
           </motion.div>
         </div>
       </main>
-      {/* Floating Add Cost Button */}
+      {/* Floating Add Cost Button with Bag Animation */}
       <div className="fixed bottom-20 right-8 z-40">
         <motion.div
           animate={{
-            boxShadow: [
+            boxShadow: isModalOpen ? 'none' : [
               '0 0 0 0 rgba(34, 197, 94, 0.4)',
               '0 0 0 12px rgba(34, 197, 94, 0)',
             ],
           }}
           transition={{
             duration: 2,
-            repeat: Infinity,
+            repeat: isModalOpen ? 0 : Infinity,
             ease: 'easeInOut',
           }}
           className="relative rounded-full"
         >
           <motion.button
             animate={{
-              scale: [1, 1.02, 1],
+              scale: isModalOpen ? 1.1 : [1, 1.02, 1],
+              width: isModalOpen ? 'auto' : 'auto',
             }}
             transition={{
-              duration: 2.5,
-              repeat: Infinity,
-              ease: 'easeInOut',
+              duration: isModalOpen ? 0.4 : 2.5,
+              repeat: isModalOpen ? 0 : Infinity,
+              ease: isModalOpen ? 'easeOut' : 'easeInOut',
             }}
             onClick={() => setIsModalOpen(true)}
-            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold transition-colors relative text-base"
+            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold transition-colors relative text-base h-12"
           >
-            Add Cost
+            {/* Text that fades out */}
+            <motion.span
+              animate={{
+                opacity: isModalOpen ? 0 : 1,
+                width: isModalOpen ? 0 : 'auto',
+                marginRight: isModalOpen ? 0 : 8,
+              }}
+              transition={{
+                duration: 0.3,
+                ease: 'easeInOut',
+              }}
+              className="overflow-hidden"
+            >
+              Add Cost
+            </motion.span>
+
+            {/* Emoji that grows */}
+            <motion.span
+              animate={{
+                scale: isModalOpen ? 1.4 : 1,
+                opacity: 1,
+              }}
+              transition={{
+                duration: 0.3,
+                ease: 'easeInOut',
+              }}
+              className="text-xl"
+            >
+              🛍️
+            </motion.span>
+
             {/* Inner glow ring */}
             <motion.div
               animate={{
-                opacity: [0.3, 0.5, 0.3],
+                opacity: isModalOpen ? 0 : [0.3, 0.5, 0.3],
               }}
               transition={{
                 duration: 2,
-                repeat: Infinity,
+                repeat: isModalOpen ? 0 : Infinity,
                 ease: 'easeInOut',
               }}
               className="absolute inset-0 rounded-full border-2 border-green-300 pointer-events-none"
