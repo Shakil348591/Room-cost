@@ -226,7 +226,7 @@ export default function HomePage() {
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          className="relative"
+          className="relative rounded-full"
         >
           <motion.button
             animate={{
