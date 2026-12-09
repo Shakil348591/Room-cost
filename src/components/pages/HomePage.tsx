@@ -231,17 +231,16 @@ export default function HomePage() {
           <motion.button
             animate={{
               scale: isModalOpen ? 1.1 : [1, 1.02, 1],
-              width: isModalOpen ? 'auto' : 'auto',
             }}
             transition={{
-              duration: isModalOpen ? 0.4 : 2.5,
+              duration: isModalOpen ? 0.5 : 2.5,
               repeat: isModalOpen ? 0 : Infinity,
               ease: isModalOpen ? 'easeOut' : 'easeInOut',
             }}
             onClick={() => setIsModalOpen(true)}
-            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold transition-colors relative text-base h-12"
+            className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold transition-colors relative text-base h-12 whitespace-nowrap"
           >
-            {/* Text that fades out */}
+            {/* Text that fades out and shrinks */}
             <motion.span
               animate={{
                 opacity: isModalOpen ? 0 : 1,
@@ -249,10 +248,10 @@ export default function HomePage() {
                 marginRight: isModalOpen ? 0 : 8,
               }}
               transition={{
-                duration: 0.3,
+                duration: 0.4,
                 ease: 'easeInOut',
               }}
-              className="overflow-hidden"
+              className="overflow-hidden whitespace-nowrap"
             >
               Add Cost
             </motion.span>
@@ -264,10 +263,10 @@ export default function HomePage() {
                 opacity: 1,
               }}
               transition={{
-                duration: 0.3,
+                duration: 0.4,
                 ease: 'easeInOut',
               }}
-              className="text-xl"
+              className="text-xl flex-shrink-0"
             >
               🛍️
             </motion.span>
