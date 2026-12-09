@@ -4,6 +4,31 @@
  */
 
 /**
+ * Collection ID: cookingrotatation
+ * Interface for CookingRotation
+ */
+export interface CookingRotation {
+  _id: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+  /** @wixFieldType text */
+  memberIds?: string;
+  /** @wixFieldType text */
+  rotationName?: string;
+  /** @wixFieldType text */
+  memberSequence?: string;
+  /** @wixFieldType text */
+  description?: string;
+  /** @wixFieldType boolean */
+  isActive?: boolean;
+  /** @wixFieldType date */
+  startDate?: Date | string;
+  /** @wixFieldType text */
+  repeatFrequency?: string;
+}
+
+
+/**
  * Collection ID: costhistory
  * Interface for CostHistory
  */

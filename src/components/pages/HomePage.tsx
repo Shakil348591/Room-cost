@@ -10,7 +10,7 @@ import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
 export default function HomePage() {
-  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, addMemberTransaction, loadMembers, loadCostHistory, loadMemberTransactions, startAutoRefresh, stopAutoRefresh } = useAppStore();
+  const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, addMemberTransaction, loadMembers, loadCostHistory, loadMemberTransactions, loadCookingRotation, getTodaysCookingMemberId, startAutoRefresh, stopAutoRefresh } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
@@ -24,13 +24,14 @@ export default function HomePage() {
     loadMembers();
     loadCostHistory();
     loadMemberTransactions();
+    loadCookingRotation();
     startAutoRefresh();
 
     // Cleanup: stop auto-refresh when component unmounts
     return () => {
       stopAutoRefresh();
     };
-  }, [loadMembers, loadCostHistory, loadMemberTransactions, startAutoRefresh, stopAutoRefresh]);
+  }, [loadMembers, loadCostHistory, loadMemberTransactions, loadCookingRotation, startAutoRefresh, stopAutoRefresh]);
 
   const totalContribution = getTotalContribution();
   const totalPaid = getTotalContribution();
@@ -127,15 +128,19 @@ export default function HomePage() {
               {members.map((member) => {
                 const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
                 const balanceAmount = member.amount - perPersonCost;
+                const todaysCookingMemberId = getTodaysCookingMemberId();
+                const isCookingToday = member._id === todaysCookingMemberId;
                 
                 return (
                   <motion.div
                     key={member._id}
                     whileHover={{ x: 4 }}
                     onClick={() => setSelectedMember(member)}
-                    className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md"
+                    className={`rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md ${
+                      isCookingToday ? 'bg-orange-100' : 'bg-white'
+                    }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-1">
                       <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden`}>
                         {member.profileImage ? (
                           <Image src={member.profileImage} alt={member.name} className="w-full h-full object-cover" />
@@ -143,8 +148,19 @@ export default function HomePage() {
                           member.avatar
                         )}
                       </div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-800">{member.name}</p>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-gray-800">{member.name}</p>
+                          {isCookingToday && (
+                            <motion.div
+                              animate={{ opacity: [1, 0.5, 1] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full"
+                            >
+                              Cooking Day
+                            </motion.div>
+                          )}
+                        </div>
                         <p className="text-xs text-gray-500">Paid</p>
                       </div>
                     </div>

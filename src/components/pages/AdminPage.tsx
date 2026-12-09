@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock, Calendar, IndianRupee } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import CookingRotationManager from '@/components/CookingRotationManager';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
@@ -297,6 +298,9 @@ export default function AdminPage() {
       <Header />
       <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-2xl mx-auto space-y-6">
+          {/* Cooking Rotation Manager Section */}
+          <CookingRotationManager />
+
           {/* Members Management Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}

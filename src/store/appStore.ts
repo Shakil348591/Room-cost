@@ -25,10 +25,23 @@ export interface CostEntry {
   currency?: string;
 }
 
+export interface CookingRotation {
+  _id: string;
+  memberSequence?: string;
+  rotationName?: string;
+  description?: string;
+  isActive?: boolean;
+  startDate?: Date | string;
+  repeatFrequency?: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+}
+
 interface AppStore {
   members: Member[];
   costHistory: CostEntry[];
   memberTransactions: MemberTransactions[];
+  cookingRotation: CookingRotation | null;
   isLoading: boolean;
   autoRefreshInterval: NodeJS.Timeout | null;
   addMember: (member: Omit<Member, '_id'>) => Promise<void>;
@@ -40,6 +53,9 @@ interface AppStore {
   loadMembers: () => Promise<void>;
   loadCostHistory: () => Promise<void>;
   loadMemberTransactions: () => Promise<void>;
+  loadCookingRotation: () => Promise<void>;
+  saveCookingRotation: (memberIds: string[]) => Promise<void>;
+  getTodaysCookingMemberId: () => string | null;
   getTotalContribution: () => number;
   getTotalPaid: () => number;
   getTotalCost: () => number;
@@ -55,8 +71,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   members: [],
   costHistory: [],
   memberTransactions: [],
+  cookingRotation: null,
   isLoading: false,
   autoRefreshInterval: null,
+
+  // ... keep existing code (loadMembers, loadCostHistory, loadMemberTransactions)
 
   loadMembers: async () => {
     try {
@@ -86,6 +105,58 @@ export const useAppStore = create<AppStore>((set, get) => ({
       console.error('Error loading member transactions:', error);
       set({ memberTransactions: [] });
     }
+  },
+
+  loadCookingRotation: async () => {
+    try {
+      const result = await BaseCrudService.getAll<CookingRotation>('cookingrotatation');
+      const rotation = result.items && result.items.length > 0 ? result.items[0] : null;
+      set({ cookingRotation: rotation });
+    } catch (error) {
+      console.error('Error loading cooking rotation:', error);
+      set({ cookingRotation: null });
+    }
+  },
+
+  saveCookingRotation: async (memberIds) => {
+    try {
+      const existing = get().cookingRotation;
+      const memberSequence = memberIds.join(',');
+      
+      if (existing) {
+        await BaseCrudService.update('cookingrotatation', {
+          _id: existing._id,
+          memberSequence,
+        });
+      } else {
+        const newRotation = {
+          _id: crypto.randomUUID(),
+          memberSequence,
+          rotationName: 'Daily Cooking Rotation',
+          isActive: true,
+          repeatFrequency: 'Daily',
+        };
+        await BaseCrudService.create('cookingrotatation', newRotation);
+      }
+      await get().loadCookingRotation();
+    } catch (error) {
+      console.error('Error saving cooking rotation:', error);
+    }
+  },
+
+  getTodaysCookingMemberId: () => {
+    const rotation = get().cookingRotation;
+    if (!rotation || !rotation.memberSequence) {
+      return null;
+    }
+    const memberIds = rotation.memberSequence.split(',').filter(id => id.trim());
+    if (memberIds.length === 0) {
+      return null;
+    }
+    const today = new Date();
+    const daysSinceEpoch = Math.floor(today.getTime() / (1000 * 60 * 60 * 24));
+    const index = daysSinceEpoch % memberIds.length;
+    return memberIds[index];
   },
 
   addMember: async (member) => {
@@ -281,6 +352,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         await get().loadMembers();
         await get().loadCostHistory();
         await get().loadMemberTransactions();
+        await get().loadCookingRotation();
       } catch (error) {
         console.error('Error in auto-refresh:', error);
       }
