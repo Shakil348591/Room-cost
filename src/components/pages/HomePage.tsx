@@ -212,20 +212,11 @@ export default function HomePage() {
           </motion.div>
         </div>
       </main>
-      {/* Floating Add Cost Button with Animated Border */}
+      {/* Floating Add Cost Button */}
       <div className="fixed bottom-20 right-8 z-40">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 rounded-full"
-          style={{
-            background: 'conic-gradient(from 0deg, #22c55e, #3b82f6, #a855f7, #22c55e)',
-            padding: '2px',
-          }}
-        />
         <button
           onClick={() => setIsModalOpen(true)}
-          className="relative bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors"
+          className="bg-green-500 hover:bg-green-600 text-white rounded-full px-6 py-3 shadow-lg flex items-center justify-center gap-2 font-semibold text-sm transition-colors"
         >
           Add Cost
         </button>
