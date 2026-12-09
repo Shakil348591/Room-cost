@@ -30,6 +30,7 @@ export default function AdminPage() {
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
   const [deletingCostEntryId, setDeletingCostEntryId] = useState<string | null>(null);
   const [deletingTransactionId, setDeletingTransactionId] = useState<string | null>(null);
+  const [confirmedDeleteTransactionId, setConfirmedDeleteTransactionId] = useState<string | null>(null);
 
   // Load data on component mount
   useEffect(() => {
@@ -192,20 +193,26 @@ export default function AdminPage() {
     }
   };
 
-  const handleDeleteTransaction = async (transactionId: string) => {
+  const handleDeleteTransaction = (transactionId: string) => {
     setDeletingTransactionId(transactionId);
-    try {
-      const transaction = memberTransactions.find(t => t._id === transactionId);
-      if (transaction) {
-        // Reverse the transaction amount from member's balance
-        await updateMemberAmount(transaction.memberId, -transaction.amount, false);
-        // Delete the transaction
-        await deleteMemberTransaction(transactionId);
+  };
+
+  const handleConfirmDeleteTransaction = async () => {
+    if (confirmedDeleteTransactionId) {
+      try {
+        const transaction = memberTransactions.find(t => t._id === confirmedDeleteTransactionId);
+        if (transaction) {
+          // Reverse the transaction amount from member's balance
+          await updateMemberAmount(transaction.memberId, -transaction.amount, false);
+          // Delete the transaction
+          await deleteMemberTransaction(confirmedDeleteTransactionId);
+        }
+      } catch (error) {
+        console.error('Error deleting transaction:', error);
+      } finally {
+        setDeletingTransactionId(null);
+        setConfirmedDeleteTransactionId(null);
       }
-    } catch (error) {
-      console.error('Error deleting transaction:', error);
-    } finally {
-      setDeletingTransactionId(null);
     }
   };
 
@@ -980,6 +987,98 @@ export default function AdminPage() {
                   Delete
                 </motion.button>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Transaction Confirmation Modal - Two Step */}
+      <AnimatePresence>
+        {deletingTransactionId && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={() => {
+              setDeletingTransactionId(null);
+              setConfirmedDeleteTransactionId(null);
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl p-6 max-w-sm mx-auto"
+            >
+              {!confirmedDeleteTransactionId ? (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <AlertTriangle className="w-6 h-6 text-red-600" />
+                    <h2 className="text-lg font-semibold text-gray-800">Delete Transaction?</h2>
+                  </div>
+                  
+                  <p className="text-gray-600 mb-6">
+                    Are you sure you want to delete this transaction? This action cannot be undone.
+                  </p>
+
+                  <div className="flex gap-3">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => {
+                        setDeletingTransactionId(null);
+                        setConfirmedDeleteTransactionId(null);
+                      }}
+                      className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Cancel
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setConfirmedDeleteTransactionId(deletingTransactionId)}
+                      className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Delete
+                    </motion.button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <AlertTriangle className="w-6 h-6 text-orange-600" />
+                    <h2 className="text-lg font-semibold text-gray-800">Confirm Deletion</h2>
+                  </div>
+                  
+                  <p className="text-gray-600 mb-2">
+                    This is the final step. Click "Permanently Delete" to confirm.
+                  </p>
+                  <p className="text-sm text-gray-500 mb-6">
+                    This transaction will be permanently removed and cannot be recovered.
+                  </p>
+
+                  <div className="flex gap-3">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setConfirmedDeleteTransactionId(null)}
+                      className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Go Back
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleConfirmDeleteTransaction}
+                      className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Permanently Delete
+                    </motion.button>
+                  </div>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}
