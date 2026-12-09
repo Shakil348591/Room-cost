@@ -136,9 +136,7 @@ export default function HomePage() {
                     key={member._id}
                     whileHover={{ x: 4 }}
                     onClick={() => setSelectedMember(member)}
-                    className={`rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md ${
-                      isCookingToday ? 'bg-orange-100' : 'bg-white'
-                    }`}
+                    className="rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md bg-white"
                   >
                     <div className="flex items-center gap-3 flex-1">
                       <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden`}>
