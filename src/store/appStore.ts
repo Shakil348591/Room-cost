@@ -203,9 +203,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
             _id: crypto.randomUUID(),
             memberId: _id,
             amount: amount,
-            transactionType: 'Added to Bazar Money',
+            transactionType: 'added to bazar money',
             transactionDate: new Date().toISOString(),
-            notes: `Added to ${member.name}'s Bazar Money`,
+            notes: `Added to ${member.name}'s bazar money`,
             currency: 'INR',
           };
           await BaseCrudService.create('membertransactions', newTransaction);
