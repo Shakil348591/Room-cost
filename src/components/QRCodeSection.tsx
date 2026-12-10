@@ -22,14 +22,14 @@ export default function QRCodeSection() {
   };
 
   return (
-    <section className="w-full bg-gradient-to-b from-blue-50 to-white py-12 px-4">
+    <section className="w-full from-blue-50 to-white py-12 px-4 bg-[#dbebffff]">
       <div className="max-w-[100rem] mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 max-w-md mx-auto"
+          className="rounded-2xl p-8 shadow-sm border border-gray-100 max-w-md mx-auto bg-[#dbebffff]"
         >
           <div className="text-center space-y-6">
             <div>
@@ -43,7 +43,7 @@ export default function QRCodeSection() {
               transition={{ duration: 0.3 }}
               className="flex justify-center"
             >
-              <div className="bg-gray-50 rounded-xl p-6 border-2 border-gray-200">
+              <div className="p-6 bg-primary-foreground rounded-[50px] border-[5px] border-solid border-black">
                 <Image
                   src="https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg"
                   alt="PhonePe QR Code"
