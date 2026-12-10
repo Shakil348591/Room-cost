@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { BaseCrudService } from '@/integrations';
-import { MemberTransactions } from '@/entities';
+import { MemberTransactions, ActivityHistory } from '@/entities';
 
 export interface Member {
   _id: string;
@@ -62,6 +62,7 @@ interface AppStore {
   updateMemberAmount: (_id: string, amount: number, isFromBazarMani?: boolean) => Promise<void>;
   addMemberTransaction: (memberId: string, amount: number, transactionType: string, notes?: string) => Promise<void>;
   deleteMemberTransaction: (_id: string) => Promise<void>;
+  addActivityLog: (activity: Omit<ActivityHistory, '_id' | '_createdDate' | '_updatedDate'>) => Promise<void>;
   resetAll: () => Promise<void>;
   startAutoRefresh: () => void;
   stopAutoRefresh: () => void;
@@ -166,6 +167,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
         _id: crypto.randomUUID(),
       };
       await BaseCrudService.create('members', newMember);
+      
+      // Log activity
+      await get().addActivityLog({
+        activityType: 'Member Added',
+        activityDescription: `New member added: ${member.name}`,
+        memberName: member.name,
+        timestamp: new Date().toISOString(),
+      });
+      
       const result = await BaseCrudService.getAll<Member>('members');
       set({ members: result.items || [] });
     } catch (error) {
@@ -201,6 +211,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
         transactionDate: new Date().toISOString().split('T')[0],
       };
       await BaseCrudService.create('costhistory', newEntry);
+      
+      // Log activity
+      await get().addActivityLog({
+        activityType: 'Cost Added',
+        activityDescription: `Cost added: ${entry.reason}`,
+        amount: entry.amount,
+        memberName: entry.buyer,
+        timestamp: new Date().toISOString(),
+      });
+      
       const result = await BaseCrudService.getAll<CostEntry>('costhistory');
       set({ costHistory: result.items || [] });
     } catch (error) {
@@ -268,6 +288,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
           amount: member.amount + amount,
         });
         
+        // Log activity
+        await get().addActivityLog({
+          activityType: 'Balance Updated',
+          activityDescription: `Balance updated for ${member.name}`,
+          amount: amount,
+          memberName: member.name,
+          timestamp: new Date().toISOString(),
+        });
+        
         // If this is from "Add Money" (Bazar Money), also add to member transactions
         if (isFromBazarMani) {
           const newTransaction = {
@@ -304,6 +333,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
         currency: 'INR',
       };
       await BaseCrudService.create('membertransactions', newTransaction);
+      
+      // Log activity
+      const member = get().members.find(m => m._id === memberId);
+      await get().addActivityLog({
+        activityType: 'Entry Created',
+        activityDescription: `${transactionType}: ${notes}`,
+        amount: amount,
+        memberName: member?.name,
+        timestamp: new Date().toISOString(),
+      });
+      
       const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
       set({ memberTransactions: result.items || [] });
     } catch (error) {
@@ -318,6 +358,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
       set({ memberTransactions: result.items || [] });
     } catch (error) {
       console.error('Error deleting member transaction:', error);
+    }
+  },
+
+  addActivityLog: async (activity) => {
+    try {
+      const newActivity = {
+        ...activity,
+        _id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+      };
+      await BaseCrudService.create('activityhistory', newActivity);
+    } catch (error) {
+      console.error('Error adding activity log:', error);
     }
   },
 

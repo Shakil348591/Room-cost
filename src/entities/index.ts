@@ -4,6 +4,27 @@
  */
 
 /**
+ * Collection ID: activityhistory
+ * Interface for ActivityHistory
+ */
+export interface ActivityHistory {
+  _id: string;
+  _createdDate?: Date;
+  _updatedDate?: Date;
+  /** @wixFieldType text */
+  activityType?: string;
+  /** @wixFieldType text */
+  activityDescription?: string;
+  /** @wixFieldType number */
+  amount?: number;
+  /** @wixFieldType text */
+  memberName?: string;
+  /** @wixFieldType datetime */
+  timestamp?: Date | string;
+}
+
+
+/**
  * Collection ID: cookingrotatation
  * Interface for CookingRotation
  */

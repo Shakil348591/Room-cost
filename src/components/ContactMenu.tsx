@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Instagram, Phone, Download, MessageCircle } from 'lucide-react';
+import { Menu, X, Instagram, Phone, Download, MessageCircle, History } from 'lucide-react';
 import { useAppStore } from '@/store/appStore';
+import { useNavigate } from 'react-router-dom';
 
 interface ContactMenuProps {
   onDownloadClick?: () => void;
@@ -11,6 +12,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeView, setActiveView] = useState<'menu' | 'members'>('menu');
   const { members } = useAppStore();
+  const navigate = useNavigate();
 
   const handleCloseMenu = () => {
     setIsOpen(false);
@@ -83,6 +85,19 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                 >
                   <Download className="w-5 h-5" />
                   Download Information
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    navigate('/history');
+                    handleCloseMenu();
+                  }}
+                  className="w-full bg-gradient-to-r from-purple-400 to-purple-500 hover:from-purple-500 hover:to-purple-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
+                >
+                  <History className="w-5 h-5" />
+                  Activity History
                 </motion.button>
 
                 <motion.button
