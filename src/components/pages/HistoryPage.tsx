@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, User, DollarSign, ArrowRight } from 'lucide-react';
+import { Calendar, Clock, User, DollarSign, ArrowRight, Trash2 } from 'lucide-react';
 import { BaseCrudService } from '@/integrations';
 import { ActivityHistory } from '@/entities';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 export default function HistoryPage() {
   const [activities, setActivities] = useState<ActivityHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filteredActivities, setFilteredActivities] = useState<ActivityHistory[]>([]);
   const [selectedType, setSelectedType] = useState<string>('all');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     loadActivities();
@@ -41,6 +43,22 @@ export default function HistoryPage() {
       setActivities([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const clearAllHistory = async () => {
+    try {
+      setIsDeleting(true);
+      // Delete all activities
+      for (const activity of activities) {
+        await BaseCrudService.delete('activityhistory', activity._id);
+      }
+      setActivities([]);
+      setFilteredActivities([]);
+    } catch (error) {
+      console.error('Error clearing history:', error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -106,10 +124,43 @@ export default function HistoryPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-8"
+            className="mb-8 flex items-center justify-between"
           >
-            <h1 className="text-4xl font-bold text-gray-800 mb-2 font-heading">Activity History</h1>
-            <p className="text-gray-600">Complete log of all activities and transactions</p>
+            <div>
+              <h1 className="text-4xl font-bold text-gray-800 mb-2 font-heading">Activity History</h1>
+              <p className="text-gray-600">Complete log of all activities and transactions</p>
+            </div>
+            {activities.length > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <button
+                    disabled={isDeleting}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Clear All
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Clear All History?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete all {activities.length} activity records. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <div className="flex gap-3 justify-end">
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={clearAllHistory}
+                      disabled={isDeleting}
+                      className="bg-red-500 hover:bg-red-600"
+                    >
+                      {isDeleting ? 'Clearing...' : 'Clear All'}
+                    </AlertDialogAction>
+                  </div>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </motion.div>
           {/* Filter Buttons */}
 
