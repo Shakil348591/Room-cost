@@ -111,30 +111,7 @@ export default function HistoryPage() {
             <h1 className="text-4xl font-bold text-gray-800 mb-2 font-heading">Activity History</h1>
             <p className="text-gray-600">Complete log of all activities and transactions</p>
           </motion.div>
-
           {/* Filter Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="mb-8 flex flex-wrap gap-2"
-          >
-            {activityTypes.map((type) => (
-              <motion.button
-                key={type}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setSelectedType(type)}
-                className={`px-4 py-2 rounded-full font-semibold transition-all ${
-                  selectedType === type
-                    ? 'bg-blue-600 text-white shadow-lg'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:border-blue-400'
-                }`}
-              >
-                {type === 'all' ? 'All Activities' : type}
-              </motion.button>
-            ))}
-          </motion.div>
 
           {/* Activities List */}
           {isLoading ? (
@@ -217,7 +194,6 @@ export default function HistoryPage() {
               </div>
             </motion.div>
           )}
-
           {/* Summary Stats */}
           {activities.length > 0 && (
             <motion.div
@@ -226,24 +202,7 @@ export default function HistoryPage() {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4"
             >
-              <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
-                <p className="text-gray-600 text-sm mb-2">Total Activities</p>
-                <p className="text-3xl font-bold text-gray-800">{activities.length}</p>
-              </div>
-              <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
-                <p className="text-gray-600 text-sm mb-2">Total Amount</p>
-                <p className="text-3xl font-bold text-green-600">
-                  ₹{activities
-                    .reduce((sum, a) => sum + (a.amount || 0), 0)
-                    .toLocaleString()}
-                </p>
-              </div>
-              <div className="bg-white rounded-lg p-6 border border-gray-200 shadow-sm">
-                <p className="text-gray-600 text-sm mb-2">Activity Types</p>
-                <p className="text-3xl font-bold text-blue-600">
-                  {Array.from(new Set(activities.map(a => a.activityType))).length}
-                </p>
-              </div>
+
             </motion.div>
           )}
         </div>
