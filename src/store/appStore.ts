@@ -76,8 +76,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   isLoading: false,
   autoRefreshInterval: null,
 
-  // ... keep existing code (loadMembers, loadCostHistory, loadMemberTransactions)
-
   loadMembers: async () => {
     try {
       const result = await BaseCrudService.getAll<Member>('members');
@@ -210,12 +208,28 @@ export const useAppStore = create<AppStore>((set, get) => ({
         _id: crypto.randomUUID(),
         transactionDate: new Date().toISOString().split('T')[0],
       };
+      
+      // Get member's previous balance if applicable
+      let previousBalance = 0;
+      let newBalance = 0;
+      if (entry.buyer.toLowerCase() !== 'bazar' && entry.buyer.toLowerCase() !== 'from bazar money') {
+        const member = get().members.find(m => m.name.toLowerCase() === entry.buyer.toLowerCase());
+        if (member) {
+          previousBalance = member.amount;
+          newBalance = member.amount + entry.amount;
+        }
+      }
+      
       await BaseCrudService.create('costhistory', newEntry);
       
-      // Log activity
+      // Log activity with detailed balance information
+      const balanceInfo = previousBalance > 0 || newBalance > 0 
+        ? `\nPrevious Balance: ₹${previousBalance}\nAmount Added: ₹${entry.amount}\nNew Balance: ₹${newBalance}`
+        : '';
+      
       await get().addActivityLog({
         activityType: 'Cost Added',
-        activityDescription: `Cost added: ${entry.reason}`,
+        activityDescription: `Cost added: ${entry.reason}${balanceInfo}`,
         amount: entry.amount,
         memberName: entry.buyer,
         timestamp: new Date().toISOString(),
@@ -243,15 +257,36 @@ export const useAppStore = create<AppStore>((set, get) => ({
       const costEntry = get().costHistory.find(e => e._id === _id);
       
       if (costEntry) {
+        // Get member's current balance before deletion
+        let previousBalance = 0;
+        let newBalance = 0;
+        
         if (costEntry.buyer.toLowerCase() !== 'bazar' && costEntry.buyer.toLowerCase() !== 'from bazar money') {
           const member = get().members.find(m => m.name.toLowerCase() === costEntry.buyer.toLowerCase());
           if (member) {
+            previousBalance = member.amount;
+            newBalance = member.amount - costEntry.amount;
+            
+            // Update member's balance
             await BaseCrudService.update('members', {
               _id: member._id,
-              amount: member.amount - costEntry.amount,
+              amount: newBalance,
             });
           }
         }
+        
+        // Log the deletion with detailed information
+        const balanceInfo = previousBalance > 0 || newBalance >= 0
+          ? `\nAdmin deleted this cost\nPrevious Balance: ₹${previousBalance}\nAmount Removed: ₹${costEntry.amount}\nNew Balance: ₹${newBalance}`
+          : 'Admin deleted this cost';
+        
+        await get().addActivityLog({
+          activityType: 'Cost Deleted',
+          activityDescription: `${costEntry.reason}${balanceInfo}`,
+          amount: costEntry.amount,
+          memberName: costEntry.buyer,
+          timestamp: new Date().toISOString(),
+        });
       }
       
       await BaseCrudService.delete('costhistory', _id);
@@ -282,16 +317,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
     try {
       const member = get().members.find(m => m._id === _id);
       if (member) {
+        const previousBalance = member.amount;
+        const newBalance = member.amount + amount;
+        
         // Update member amount
         await BaseCrudService.update('members', {
           _id,
-          amount: member.amount + amount,
+          amount: newBalance,
         });
         
-        // Log activity
+        // Log activity with balance details
+        const balanceInfo = `\nPrevious Balance: ₹${previousBalance}\nAmount Added: ₹${amount}\nNew Balance: ₹${newBalance}`;
+        
         await get().addActivityLog({
           activityType: 'Balance Updated',
-          activityDescription: `Balance updated for ${member.name}`,
+          activityDescription: `Balance updated for ${member.name}${balanceInfo}`,
           amount: amount,
           memberName: member.name,
           timestamp: new Date().toISOString(),
@@ -353,6 +393,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   deleteMemberTransaction: async (_id) => {
     try {
+      const transaction = get().memberTransactions.find(t => t._id === _id);
+      
+      if (transaction) {
+        // Log the deletion with details
+        const member = get().members.find(m => m._id === transaction.memberId);
+        const previousBalance = member?.amount || 0;
+        const newBalance = previousBalance - transaction.amount;
+        
+        const balanceInfo = `\nAdmin deleted this transaction\nPrevious Balance: ₹${previousBalance}\nAmount Removed: ₹${transaction.amount}\nNew Balance: ₹${newBalance}`;
+        
+        await get().addActivityLog({
+          activityType: 'Transaction Deleted',
+          activityDescription: `${transaction.transactionType}${balanceInfo}`,
+          amount: transaction.amount,
+          memberName: member?.name,
+          timestamp: new Date().toISOString(),
+        });
+      }
+      
       await BaseCrudService.delete('membertransactions', _id);
       const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
       set({ memberTransactions: result.items || [] });

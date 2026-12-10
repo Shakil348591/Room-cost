@@ -66,12 +66,16 @@ export default function HistoryPage() {
     switch (type) {
       case 'Cost Added':
         return <DollarSign className="w-5 h-5 text-red-500" />;
+      case 'Cost Deleted':
+        return <Trash2 className="w-5 h-5 text-orange-500" />;
       case 'Balance Updated':
         return <ArrowRight className="w-5 h-5 text-blue-500" />;
       case 'Member Added':
         return <User className="w-5 h-5 text-green-500" />;
       case 'Entry Created':
         return <Calendar className="w-5 h-5 text-purple-500" />;
+      case 'Transaction Deleted':
+        return <Trash2 className="w-5 h-5 text-red-600" />;
       default:
         return <Clock className="w-5 h-5 text-gray-500" />;
     }
@@ -81,12 +85,16 @@ export default function HistoryPage() {
     switch (type) {
       case 'Cost Added':
         return 'bg-red-50 border-red-200';
+      case 'Cost Deleted':
+        return 'bg-orange-50 border-orange-200';
       case 'Balance Updated':
         return 'bg-blue-50 border-blue-200';
       case 'Member Added':
         return 'bg-green-50 border-green-200';
       case 'Entry Created':
         return 'bg-purple-50 border-purple-200';
+      case 'Transaction Deleted':
+        return 'bg-red-50 border-red-300';
       default:
         return 'bg-gray-50 border-gray-200';
     }
