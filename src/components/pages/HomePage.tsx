@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -18,6 +18,10 @@ export default function HomePage() {
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  
+  // Scroll animation refs
+  const containerRef = useRef(null);
+  const { scrollY } = useScroll({ target: containerRef });
 
   // Load data on component mount and start auto-refresh
   useEffect(() => {
@@ -87,7 +91,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
+    <div ref={containerRef} className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
       <Header />
       <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-md mx-auto space-y-6">
@@ -96,7 +100,8 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="rounded-2xl p-6 shadow-sm bg-[#ad895bff] flex items-center justify-between"
+            whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
+            className="rounded-2xl p-6 shadow-sm bg-[#ad895bff] flex items-center justify-between transition-all"
           >
             <div>
               <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
@@ -125,7 +130,7 @@ export default function HomePage() {
 
             {/* Member Cards List */}
             <div className="space-y-3 mb-4">
-              {members.map((member) => {
+              {members.map((member, index) => {
                 const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
                 const balanceAmount = member.amount - perPersonCost;
                 const todaysCookingMemberId = getTodaysCookingMemberId();
@@ -134,9 +139,12 @@ export default function HomePage() {
                 return (
                   <motion.div
                     key={member._id}
-                    whileHover={{ x: 4 }}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.5, delay: index * 0.08 }}
+                    whileHover={{ x: 4, boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)' }}
                     onClick={() => setSelectedMember(member)}
-                    className="rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer hover:shadow-md bg-white"
+                    className="rounded-lg p-4 shadow-sm border border-gray-100 flex items-center justify-between transition-all cursor-pointer bg-white"
                   >
                     <div className="flex items-center gap-3 flex-1">
                       <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden`}>
@@ -195,12 +203,15 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-3">
-              {costHistory.map((item) => (
+              {costHistory.map((item, index) => (
                 <motion.div
                   key={item._id}
-                  whileHover={{ backgroundColor: '#fef3c7' }}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  whileHover={{ backgroundColor: '#fef3c7', x: 4 }}
                   onClick={() => setSelectedEntry(item)}
-                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-colors"
+                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-all"
                 >
                   <span className="text-gray-700">
                     {item.transactionDate} • {item.buyer}
