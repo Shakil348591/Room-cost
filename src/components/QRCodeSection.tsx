@@ -29,7 +29,7 @@ export default function QRCodeSection() {
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="rounded-2xl p-8 shadow-sm border border-gray-100 max-w-md mx-auto bg-[#dbebffff]"
+          className="rounded-2xl p-8 shadow-sm max-w-md mx-auto bg-[#dbebffff] border-black border border-none"
         >
           <div className="text-center space-y-6">
             <div>
