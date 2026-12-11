@@ -211,7 +211,7 @@ export default function HomePage() {
                   transition={{ duration: 0.4, delay: index * 0.05 }}
                   whileHover={{ backgroundColor: '#fef3c7', x: 4 }}
                   onClick={() => setSelectedEntry(item)}
-                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-all border border-solid border-[#000000ff]"
+                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-all border-[#000000ff] border border-none"
                 >
                   <span className="text-gray-700">
                     {item.transactionDate} • {item.buyer}
