@@ -152,9 +152,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
     if (memberIds.length === 0) {
       return null;
     }
+    
+    // Get the start date from rotation or use epoch
+    const startDate = rotation.startDate ? new Date(rotation.startDate) : new Date('1970-01-01');
     const today = new Date();
-    const daysSinceEpoch = Math.floor(today.getTime() / (1000 * 60 * 60 * 24));
-    const index = daysSinceEpoch % memberIds.length;
+    
+    // Calculate days since start date (at midnight UTC)
+    const startDateMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    
+    const daysSinceStart = Math.floor((todayMidnight.getTime() - startDateMidnight.getTime()) / (1000 * 60 * 60 * 24));
+    const index = daysSinceStart % memberIds.length;
+    
     return memberIds[index];
   },
 
