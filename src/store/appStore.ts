@@ -154,7 +154,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
     
     // Get the start date from rotation or use epoch
-    const startDate = rotation.startDate ? new Date(rotation.startDate) : new Date('1970-01-01');
+    let startDate = rotation.startDate ? new Date(rotation.startDate) : new Date('1970-01-01');
+    
+    // If startDate is a string, parse it properly
+    if (typeof startDate === 'string') {
+      startDate = new Date(startDate);
+    }
+    
     const today = new Date();
     
     // Calculate days since start date (at midnight UTC)
