@@ -125,6 +125,8 @@ export default function CookingRotationManager() {
       ) : (
         // Edit Mode
         <div className="space-y-4">
+          <p className="text-sm text-gray-600 mb-4">Rotation repeats continuously (1 → 2 → 3 → 4 → 1 → ...)</p>
+          
           {/* Current Rotation Order */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">Cooking Order</label>
