@@ -21,20 +21,23 @@ export default function CostAddedSuccessAnimation({
   }, [isVisible, onComplete]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {isVisible && (
         <motion.div
+          key="success-animation"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 flex items-center justify-center z-[9999] pointer-events-none"
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 flex items-center justify-center z-[9999] pointer-events-auto"
         >
-          {/* Background blur */}
+          {/* Background blur - clickable to dismiss */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black bg-opacity-30 backdrop-blur-sm"
+            onClick={() => onComplete?.()}
+            className="absolute inset-0 bg-black bg-opacity-30 backdrop-blur-sm cursor-pointer"
           />
 
           {/* Success card */}
@@ -43,7 +46,8 @@ export default function CostAddedSuccessAnimation({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.5, opacity: 0, y: 20 }}
             transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-            className="relative z-10 bg-white rounded-3xl p-8 shadow-2xl max-w-sm mx-4"
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 bg-white rounded-3xl p-8 shadow-2xl max-w-sm mx-4 pointer-events-auto"
           >
             {/* Checkmark circle animation */}
             <motion.div
