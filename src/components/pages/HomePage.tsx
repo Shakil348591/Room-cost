@@ -49,6 +49,12 @@ export default function HomePage() {
       setIsSubmitting(true);
       const amount = parseInt(formData.amount);
       
+      // Immediately close modal and show success animation (optimistic update)
+      setFormData({ memberId: '', amount: '', reason: '' });
+      setIsModalOpen(false);
+      setShowCostSuccessAnimation(true);
+      
+      // Perform database operations in background without blocking UI
       try {
         // Check if "From bazar money" is selected
         if (formData.memberId === 'bazar-money') {
@@ -80,12 +86,14 @@ export default function HomePage() {
             `Paid for ${formData.reason}`
           );
         }
-        
-        setFormData({ memberId: '', amount: '', reason: '' });
-        setIsModalOpen(false);
-        
-        // Show success animation instead of download modal
-        setShowCostSuccessAnimation(true);
+      } catch (error) {
+        console.error('Error adding cost:', error);
+        // Reload data to sync with server in case of error
+        await Promise.all([
+          loadCostHistory(),
+          loadMembers(),
+          loadMemberTransactions()
+        ]);
       } finally {
         setIsSubmitting(false);
       }
