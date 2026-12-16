@@ -59,7 +59,7 @@ export default function MemberPaymentHistoryModal({
     setErrorMessage('');
     const amount = parseFloat(amountInput);
     
-    if (!amountInput || amount <= 0) {
+    if (!amountInput || amount === 0 || isNaN(amount)) {
       setErrorMessage('Please enter a valid amount');
       return;
     }
@@ -315,17 +315,19 @@ export default function MemberPaymentHistoryModal({
 
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Amount to Add (₹)
+                        Amount to Add or Subtract (₹)
                       </label>
                       <input
                         type="number"
                         value={amountInput}
                         onChange={(e) => setAmountInput(e.target.value)}
-                        placeholder="Enter amount"
-                        min="0"
+                        placeholder="Enter amount (use - for subtract)"
                         step="1"
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                       />
+                      <p className="text-xs text-gray-500 mt-2">
+                        Positive number to add, negative number (e.g., -100) to subtract
+                      </p>
                     </div>
 
                     {errorMessage && (

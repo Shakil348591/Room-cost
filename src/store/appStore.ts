@@ -335,8 +335,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
           amount: newBalance,
         });
         
-        // Log activity with balance details
-        const balanceInfo = `\nPrevious Balance: ₹${previousBalance}\nAmount Added: ₹${amount}\nNew Balance: ₹${newBalance}`;
+        // Determine action type based on amount sign
+        const actionType = amount >= 0 ? 'Added' : 'Subtracted';
+        const displayAmount = Math.abs(amount);
+        const balanceInfo = `\nPrevious Balance: ₹${previousBalance}\nAmount ${actionType}: ₹${displayAmount}\nNew Balance: ₹${newBalance}`;
         
         await get().addActivityLog({
           activityType: 'Balance Updated',
@@ -348,13 +350,16 @@ export const useAppStore = create<AppStore>((set, get) => ({
         
         // If this is from "Add Money" (Bazar Money), also add to member transactions
         if (isFromBazarMani) {
+          const transactionType = amount >= 0 ? 'added to bazar money' : 'subtracted from bazar money';
           const newTransaction = {
             _id: crypto.randomUUID(),
             memberId: _id,
-            amount: amount,
-            transactionType: 'added to bazar money',
+            amount: Math.abs(amount),
+            transactionType: transactionType,
             transactionDate: new Date().toISOString(),
-            notes: `Added to ${member.name}'s bazar money`,
+            notes: amount >= 0 
+              ? `Added to ${member.name}'s bazar money` 
+              : `Subtracted from ${member.name}'s bazar money`,
             currency: 'INR',
           };
           await BaseCrudService.create('membertransactions', newTransaction);
