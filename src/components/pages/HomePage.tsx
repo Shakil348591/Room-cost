@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import QRCodeSection from '@/components/QRCodeSection';
 import DownloadReportModal from '@/components/DownloadReportModal';
 import MemberPaymentHistoryModal from '@/components/MemberPaymentHistoryModal';
+import CostAddedSuccessAnimation from '@/components/CostAddedSuccessAnimation';
 import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [showCostSuccessAnimation, setShowCostSuccessAnimation] = useState(false);
   
   // Scroll animation refs
   const containerRef = useRef(null);
@@ -82,8 +84,8 @@ export default function HomePage() {
         setFormData({ memberId: '', amount: '', reason: '' });
         setIsModalOpen(false);
         
-        // Show download modal after successful cost addition
-        setShowDownloadModal(true);
+        // Show success animation instead of download modal
+        setShowCostSuccessAnimation(true);
       } finally {
         setIsSubmitting(false);
       }
@@ -450,6 +452,11 @@ export default function HomePage() {
       </AnimatePresence>
       <QRCodeSection />
       <Footer />
+      {/* Cost Added Success Animation */}
+      <CostAddedSuccessAnimation
+        isVisible={showCostSuccessAnimation}
+        onComplete={() => setShowCostSuccessAnimation(false)}
+      />
       {/* Download Report Modal */}
       <DownloadReportModal
         isOpen={showDownloadModal}
