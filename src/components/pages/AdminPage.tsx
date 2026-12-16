@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock, Calendar, IndianRupee } from 'lucide-react';
+import { AlertTriangle, Trash2, Plus, Edit2, X, Upload, Camera, Lock, Calendar, IndianRupee, Download } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookingRotationManager from '@/components/CookingRotationManager';
+import CostAddedSuccessAnimation from '@/components/CostAddedSuccessAnimation';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
@@ -26,6 +27,7 @@ export default function AdminPage() {
   const [showCostForm, setShowCostForm] = useState(false);
   const [editingCostEntry, setEditingCostEntry] = useState<CostEntry | null>(null);
   const [costFormData, setCostFormData] = useState({ buyer: '', amount: '', reason: '', category: '' });
+  const [showCostSuccessAnimation, setShowCostSuccessAnimation] = useState(false);
 
   // Delete confirmation states
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
@@ -157,6 +159,9 @@ export default function AdminPage() {
           reason: costFormData.reason,
           category: costFormData.category,
         });
+        
+        // Show success animation
+        setShowCostSuccessAnimation(true);
       }
       setCostFormData({ buyer: '', amount: '', reason: '', category: '' });
       setShowCostForm(false);
@@ -298,6 +303,12 @@ export default function AdminPage() {
       <Header />
       <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-2xl mx-auto space-y-6">
+          {/* Cost Added Success Animation */}
+          <CostAddedSuccessAnimation
+            isVisible={showCostSuccessAnimation}
+            onComplete={() => setShowCostSuccessAnimation(false)}
+          />
+
           {/* Cooking Rotation Manager Section */}
           <CookingRotationManager />
 

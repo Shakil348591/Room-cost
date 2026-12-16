@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, X } from 'lucide-react';
+import { Download, X, FileText } from 'lucide-react';
 
 interface DownloadReportModalProps {
   isOpen: boolean;
@@ -23,6 +23,7 @@ export default function DownloadReportModal({
 }: DownloadReportModalProps) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = React.useState(false);
+  const [showFullInfo, setShowFullInfo] = React.useState(false);
 
   // Get all cost history (lifetime)
   const allCostHistory = costHistory;
@@ -279,7 +280,7 @@ export default function DownloadReportModal({
           >
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-800">Download Full Information</h2>
+              <h2 className="text-2xl font-bold text-gray-800">Download Information</h2>
               <button
                 onClick={onClose}
                 className="text-gray-500 hover:text-gray-700"
@@ -288,7 +289,33 @@ export default function DownloadReportModal({
               </button>
             </div>
 
-            {/* Hidden Report for Canvas Rendering */}
+            {/* Show full info only when explicitly clicked */}
+            {!showFullInfo ? (
+              <div className="space-y-4">
+                <p className="text-gray-600 mb-4">
+                  Click the button below to view and download the complete cost sharing report with all details.
+                </p>
+                
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setShowFullInfo(true)}
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                >
+                  <FileText className="w-5 h-5" />
+                  View Full Information
+                </motion.button>
+
+                <button
+                  onClick={onClose}
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Hidden Report for Canvas Rendering */}
             <div
               ref={reportRef}
               className="hidden"
@@ -465,6 +492,8 @@ export default function DownloadReportModal({
             >
               Close
             </button>
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}
