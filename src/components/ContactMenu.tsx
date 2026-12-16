@@ -90,26 +90,12 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => {
-                    navigate('/history');
-                    handleCloseMenu();
-                  }}
-                  className="w-full bg-gradient-to-r from-purple-400 to-purple-500 hover:from-purple-500 hover:to-purple-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
-                >
-                  <History className="w-5 h-5" />
-                  Activity History
-                </motion.button>
-
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
                   onClick={() => setActiveView('members')}
                   className="w-full bg-gradient-to-r from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
                 >
                   <Phone className="w-5 h-5" />
                   Member Information
                 </motion.button>
-
                 <motion.a
                   href="https://chat.whatsapp.com/KuCxtb5OtRxKkwIam2gC8a?s=cl&p=a&iam=2"
                   target="_blank"
