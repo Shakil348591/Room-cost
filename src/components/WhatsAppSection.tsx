@@ -56,7 +56,6 @@ export default function WhatsAppSection() {
               Send live group data to WhatsApp with one click
             </p>
           </div>
-
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -66,19 +65,8 @@ export default function WhatsAppSection() {
             <MessageCircle className="w-5 h-5" />
             Share on WhatsApp
           </motion.button>
-
           {/* Preview of data that will be sent */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="mt-4 w-full max-w-md bg-gray-50 rounded-lg p-4 border border-gray-200"
-          >
-            <p className="text-xs font-semibold text-gray-600 mb-3">Preview:</p>
-            <div className="text-xs text-gray-700 font-paragraph whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
-              {generateWhatsAppMessage()}
-            </div>
-          </motion.div>
+
         </div>
       </div>
     </motion.section>
