@@ -316,17 +316,17 @@ export default function DownloadReportModal({
             ) : (
               <>
                 {/* Hidden Report for Canvas Rendering */}
-            <div
-              ref={reportRef}
-              className="hidden"
-              style={{
-                width: '210mm',
-                height: '297mm',
-                padding: '20mm',
-                backgroundColor: '#ffffff',
-                fontFamily: 'Arial, sans-serif',
-              }}
-            >
+                <div
+                  ref={reportRef}
+                  className="hidden"
+                  style={{
+                    width: '210mm',
+                    height: '297mm',
+                    padding: '20mm',
+                    backgroundColor: '#ffffff',
+                    fontFamily: 'Arial, sans-serif',
+                  }}
+                >
               {/* A4 Report Content */}
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 {/* Header */}
