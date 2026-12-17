@@ -96,18 +96,38 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
                   <Phone className="w-5 h-5" />
                   Member Information
                 </motion.button>
-                <motion.a
-                  href="https://chat.whatsapp.com/KuCxtb5OtRxKkwIam2gC8a?s=cl&p=a&iam=2"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={handleCloseMenu}
+                  onClick={() => {
+                    const totalPaid = members.reduce((sum, m) => sum + (m.amount || 0), 0);
+                    const totalCost = useAppStore.getState().getTotalCost();
+                    const availableBalance = totalPaid - totalCost;
+                    
+                    let message = '𝗔𝘃𝗮𝗶𝗹𝗮𝗯𝗹𝗲 𝗮𝗺𝘁 = ₹' + availableBalance.toLocaleString() + '\n';
+                    message += '----------------------------------------------------\n';
+                    message += '𝗧𝗼𝘁𝗮𝗹 𝗰𝗼𝘀𝘁 = ₹' + totalCost.toLocaleString() + '\n';
+                    message += '----------------------------------------------------\n';
+                    message += '𝗧𝗼𝘁𝗮𝗹 𝗽𝗮𝗶𝗱 = ₹' + totalPaid.toLocaleString() + '\n';
+                    message += '----------------------------------------------------\n';
+                    
+                    members.forEach((member) => {
+                      const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
+                      const balanceAmount = member.amount - perPersonCost;
+                      const balanceSign = balanceAmount >= 0 ? '+' : '';
+                      message += `${member.name} paid = ₹${member.amount} (₹${balanceSign}${balanceAmount.toFixed(2)})\n`;
+                    });
+                    
+                    message += '----------------------------------------------------';
+                    const encodedMessage = encodeURIComponent(message);
+                    window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+                    handleCloseMenu();
+                  }}
                   className="w-full bg-gradient-to-r from-green-400 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all"
                 >
                   <MessageCircle className="w-5 h-5" />
-                  WhatsApp group
-                </motion.a>
+                  Send details in WhatsApp
+                </motion.button>
               </div>
             )}
 
