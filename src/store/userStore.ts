@@ -3,19 +3,21 @@ import { persist } from 'zustand/middleware';
 
 export interface UserSession {
   userId: string;
-  password: string;
+  homeCode: string;
+  adminCode: string;
   createdAt: string;
   lastSyncedAt?: string;
 }
 
 interface UserStore {
   currentUser: UserSession | null;
+  currentUserType: 'user' | 'admin' | null;
   users: UserSession[];
   generateUserId: () => string;
-  generatePassword: () => string;
-  createUser: (password: string) => UserSession;
-  setCurrentUser: (user: UserSession | null) => void;
-  authenticateUser: (userId: string, password: string) => boolean;
+  generateCode: () => string;
+  createUser: (homeCode: string, adminCode: string) => UserSession;
+  setCurrentUser: (user: UserSession | null, userType?: 'user' | 'admin') => void;
+  authenticateUser: (code: string, userType: 'user' | 'admin') => boolean;
   getAllUsers: () => UserSession[];
   deleteUser: (userId: string) => void;
   updateLastSyncedAt: (userId: string) => void;
@@ -25,25 +27,25 @@ export const useUserStore = create<UserStore>()(
   persist(
     (set, get) => ({
       currentUser: null,
+      currentUserType: null,
       users: [],
 
       generateUserId: () => {
-        // Generate a unique ID like "USER_1234567890"
         const timestamp = Date.now();
         const random = Math.random().toString(36).substring(2, 8).toUpperCase();
         return `USER_${timestamp}_${random}`;
       },
 
-      generatePassword: () => {
-        // Generate a 6-digit password
+      generateCode: () => {
         return Math.random().toString().substring(2, 8);
       },
 
-      createUser: (password: string) => {
+      createUser: (homeCode: string, adminCode: string) => {
         const userId = get().generateUserId();
         const newUser: UserSession = {
           userId,
-          password,
+          homeCode,
+          adminCode,
           createdAt: new Date().toISOString(),
           lastSyncedAt: new Date().toISOString(),
         };
@@ -51,19 +53,22 @@ export const useUserStore = create<UserStore>()(
         set((state) => ({
           users: [...state.users, newUser],
           currentUser: newUser,
+          currentUserType: 'user',
         }));
 
         return newUser;
       },
 
-      setCurrentUser: (user: UserSession | null) => {
-        set({ currentUser: user });
+      setCurrentUser: (user: UserSession | null, userType: 'user' | 'admin' | null = null) => {
+        set({ currentUser: user, currentUserType: userType });
       },
 
-      authenticateUser: (userId: string, password: string) => {
-        const user = get().users.find((u) => u.userId === userId && u.password === password);
+      authenticateUser: (code: string, userType: 'user' | 'admin') => {
+        const user = get().users.find((u) => 
+          userType === 'user' ? u.homeCode === code : u.adminCode === code
+        );
         if (user) {
-          set({ currentUser: user });
+          set({ currentUser: user, currentUserType: userType });
           return true;
         }
         return false;

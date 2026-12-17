@@ -12,15 +12,15 @@ import { Image } from '@/components/ui/image';
 
 export default function UserAdminPage() {
   const { members, costHistory, resetAll, addMember, editMember, deleteMember, addCostEntry, editCostEntry, deleteCostEntry, loadMembers, loadCostHistory, memberTransactions, loadMemberTransactions, deleteMemberTransaction, updateMemberAmount } = useAppStore();
-  const { currentUser, createUser, setCurrentUser, authenticateUser } = useUserStore();
+  const { currentUser, currentUserType, createUser, setCurrentUser, authenticateUser } = useUserStore();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userId, setUserId] = useState('');
-  const [password, setPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'initial' | 'create' | 'login-type' | 'login-user' | 'login-admin'>('initial');
+  const [homeCode, setHomeCode] = useState('');
+  const [adminCode, setAdminCode] = useState('');
+  const [loginCode, setLoginCode] = useState('');
   const [authError, setAuthError] = useState('');
-  const [showCreateUser, setShowCreateUser] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [copiedField, setCopiedField] = useState<'userId' | 'password' | null>(null);
+  const [copiedField, setCopiedField] = useState<'userId' | 'homeCode' | 'adminCode' | null>(null);
 
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [resetConfirmed, setResetConfirmed] = useState(false);
@@ -47,22 +47,39 @@ export default function UserAdminPage() {
   }, [isAuthenticated, loadMembers, loadCostHistory, loadMemberTransactions]);
 
   const handleCreateUser = () => {
-    const user = createUser(newPassword);
-    setNewPassword('');
-    setShowCreateUser(false);
-    setIsAuthenticated(true);
+    if (homeCode && adminCode) {
+      createUser(homeCode, adminCode);
+      setHomeCode('');
+      setAdminCode('');
+      setAuthMode('initial');
+      setIsAuthenticated(true);
+    }
   };
 
-  const handleLogin = () => {
-    if (userId && password) {
-      if (authenticateUser(userId, password)) {
+  const handleLoginUser = () => {
+    if (loginCode) {
+      if (authenticateUser(loginCode, 'user')) {
         setIsAuthenticated(true);
-        setUserId('');
-        setPassword('');
+        setLoginCode('');
         setAuthError('');
+        setAuthMode('initial');
       } else {
-        setAuthError('Invalid User ID or Password');
-        setPassword('');
+        setAuthError('Invalid Home Code');
+        setLoginCode('');
+      }
+    }
+  };
+
+  const handleLoginAdmin = () => {
+    if (loginCode) {
+      if (authenticateUser(loginCode, 'admin')) {
+        setIsAuthenticated(true);
+        setLoginCode('');
+        setAuthError('');
+        setAuthMode('initial');
+      } else {
+        setAuthError('Invalid Admin Code');
+        setLoginCode('');
       }
     }
   };
@@ -70,12 +87,12 @@ export default function UserAdminPage() {
   const handleLogout = () => {
     setCurrentUser(null);
     setIsAuthenticated(false);
-    setUserId('');
-    setPassword('');
+    setLoginCode('');
     setAuthError('');
+    setAuthMode('initial');
   };
 
-  const handleCopyToClipboard = (text: string, field: 'userId' | 'password') => {
+  const handleCopyToClipboard = (text: string, field: 'userId' | 'homeCode' | 'adminCode') => {
     navigator.clipboard.writeText(text);
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
@@ -262,7 +279,7 @@ export default function UserAdminPage() {
             transition={{ duration: 0.4 }}
             className="bg-white rounded-2xl p-8 shadow-lg max-w-sm w-full"
           >
-            {!showCreateUser ? (
+            {authMode === 'initial' && (
               <>
                 <div className="flex justify-center mb-6">
                   <div className="bg-blue-100 p-4 rounded-full">
@@ -271,33 +288,157 @@ export default function UserAdminPage() {
                 </div>
 
                 <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">User Admin</h1>
-                <p className="text-center text-gray-600 mb-6">Sign in to your admin account</p>
+                <p className="text-center text-gray-600 mb-6">Create or login to your admin account</p>
+
+                <div className="space-y-4">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setAuthMode('create')}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Create Account
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setAuthMode('login-type')}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Login
+                  </motion.button>
+                </div>
+              </>
+            )}
+
+            {authMode === 'create' && (
+              <>
+                <div className="flex justify-center mb-6">
+                  <div className="bg-green-100 p-4 rounded-full">
+                    <Check className="w-8 h-8 text-green-600" />
+                  </div>
+                </div>
+
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">Create Account</h1>
+                <p className="text-center text-gray-600 mb-6">Set your home and admin codes</p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">User ID</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Home Code</label>
                     <input
                       type="text"
-                      value={userId}
-                      onChange={(e) => {
-                        setUserId(e.target.value);
-                        setAuthError('');
-                      }}
-                      placeholder="Enter your User ID"
-                      className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                      value={homeCode}
+                      onChange={(e) => setHomeCode(e.target.value)}
+                      placeholder="Enter home code"
+                      className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Admin Code</label>
                     <input
-                      type="password"
-                      value={password}
+                      type="text"
+                      value={adminCode}
+                      onChange={(e) => setAdminCode(e.target.value)}
+                      placeholder="Enter admin code"
+                      className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
+                    />
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleCreateUser}
+                    disabled={!homeCode || !adminCode}
+                    className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Create Account
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setAuthMode('initial');
+                      setHomeCode('');
+                      setAdminCode('');
+                    }}
+                    className="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Back
+                  </motion.button>
+                </div>
+              </>
+            )}
+
+            {authMode === 'login-type' && (
+              <>
+                <div className="flex justify-center mb-6">
+                  <div className="bg-blue-100 p-4 rounded-full">
+                    <Lock className="w-8 h-8 text-blue-600" />
+                  </div>
+                </div>
+
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">Login</h1>
+                <p className="text-center text-gray-600 mb-6">Choose login type</p>
+
+                <div className="space-y-4">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setAuthMode('login-user')}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    User
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setAuthMode('login-admin')}
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Admin
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setAuthMode('initial');
+                      setAuthError('');
+                    }}
+                    className="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Back
+                  </motion.button>
+                </div>
+              </>
+            )}
+
+            {authMode === 'login-user' && (
+              <>
+                <div className="flex justify-center mb-6">
+                  <div className="bg-blue-100 p-4 rounded-full">
+                    <Lock className="w-8 h-8 text-blue-600" />
+                  </div>
+                </div>
+
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">User Login</h1>
+                <p className="text-center text-gray-600 mb-6">Enter your home code</p>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Home Code</label>
+                    <input
+                      type="text"
+                      value={loginCode}
                       onChange={(e) => {
-                        setPassword(e.target.value);
+                        setLoginCode(e.target.value);
                         setAuthError('');
                       }}
-                      placeholder="Enter your password"
+                      placeholder="Enter your home code"
                       className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
                     />
                   </div>
@@ -315,70 +456,83 @@ export default function UserAdminPage() {
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={handleLogin}
-                    disabled={!userId || !password}
+                    onClick={handleLoginUser}
+                    disabled={!loginCode}
                     className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
                   >
-                    Sign In
+                    Login
                   </motion.button>
-
-                  <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-gray-300"></div>
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                      <span className="px-2 bg-white text-gray-500">or</span>
-                    </div>
-                  </div>
 
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setShowCreateUser(true)}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                    onClick={() => {
+                      setAuthMode('login-type');
+                      setLoginCode('');
+                      setAuthError('');
+                    }}
+                    className="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors"
                   >
-                    Create New Account
+                    Back
                   </motion.button>
                 </div>
               </>
-            ) : (
+            )}
+
+            {authMode === 'login-admin' && (
               <>
                 <div className="flex justify-center mb-6">
-                  <div className="bg-green-100 p-4 rounded-full">
-                    <Check className="w-8 h-8 text-green-600" />
+                  <div className="bg-purple-100 p-4 rounded-full">
+                    <Lock className="w-8 h-8 text-purple-600" />
                   </div>
                 </div>
 
-                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">Create Account</h1>
-                <p className="text-center text-gray-600 mb-6">Set a password for your account</p>
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2 font-heading">Admin Login</h1>
+                <p className="text-center text-gray-600 mb-6">Enter your admin code</p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Admin Code</label>
                     <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Enter a password"
-                      className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
+                      type="text"
+                      value={loginCode}
+                      onChange={(e) => {
+                        setLoginCode(e.target.value);
+                        setAuthError('');
+                      }}
+                      placeholder="Enter your admin code"
+                      className="w-full border-2 border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
                     />
-                    <p className="text-xs text-gray-500 mt-2">Use at least 4 characters</p>
                   </div>
+
+                  {authError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700 text-center"
+                    >
+                      {authError}
+                    </motion.div>
+                  )}
 
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={handleCreateUser}
-                    disabled={newPassword.length < 4}
-                    className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                    onClick={handleLoginAdmin}
+                    disabled={!loginCode}
+                    className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
                   >
-                    Create Account
+                    Login
                   </motion.button>
 
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setShowCreateUser(false)}
+                    onClick={() => {
+                      setAuthMode('login-type');
+                      setLoginCode('');
+                      setAuthError('');
+                    }}
                     className="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors"
                   >
                     Back
@@ -403,7 +557,11 @@ export default function UserAdminPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="rounded-2xl p-6 bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-lg"
+            className={`rounded-2xl p-6 text-white shadow-lg ${
+              currentUserType === 'admin'
+                ? 'bg-gradient-to-br from-purple-500 to-purple-600'
+                : 'bg-gradient-to-br from-blue-500 to-blue-600'
+            }`}
           >
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -424,18 +582,18 @@ export default function UserAdminPage() {
               </motion.button>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-sm opacity-90">Your Password</p>
+                <p className="text-sm opacity-90">Home Code</p>
                 <p className="text-lg font-bold font-mono">••••••</p>
               </div>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => handleCopyToClipboard(currentUser?.password || '', 'password')}
+                onClick={() => handleCopyToClipboard(currentUser?.homeCode || '', 'homeCode')}
                 className="bg-white bg-opacity-20 hover:bg-opacity-30 p-2 rounded-lg transition-all"
               >
-                {copiedField === 'password' ? (
+                {copiedField === 'homeCode' ? (
                   <Check className="w-5 h-5" />
                 ) : (
                   <Copy className="w-5 h-5" />
@@ -443,11 +601,34 @@ export default function UserAdminPage() {
               </motion.button>
             </div>
 
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-sm opacity-90">Admin Code</p>
+                <p className="text-lg font-bold font-mono">••••••</p>
+              </div>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => handleCopyToClipboard(currentUser?.adminCode || '', 'adminCode')}
+                className="bg-white bg-opacity-20 hover:bg-opacity-30 p-2 rounded-lg transition-all"
+              >
+                {copiedField === 'adminCode' ? (
+                  <Check className="w-5 h-5" />
+                ) : (
+                  <Copy className="w-5 h-5" />
+                )}
+              </motion.button>
+            </div>
+
+            <div className="text-sm opacity-90 mb-4">
+              <p>Mode: <span className="font-bold">{currentUserType === 'admin' ? 'Admin' : 'User'}</span></p>
+            </div>
+
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleLogout}
-              className="w-full mt-6 bg-white bg-opacity-20 hover:bg-opacity-30 text-white font-semibold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
+              className="w-full bg-white bg-opacity-20 hover:bg-opacity-30 text-white font-semibold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2"
             >
               <LogOut className="w-4 h-4" />
               Sign Out
