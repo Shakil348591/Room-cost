@@ -5,8 +5,6 @@ import { ScrollToTop } from '@/lib/scroll-to-top';
 import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import HomePage from '@/components/pages/HomePage';
 import AdminPage from '@/components/pages/AdminPage';
-import UserHomePage from '@/components/pages/UserHomePage';
-import UserAdminPage from '@/components/pages/UserAdminPage';
 
 const Layout = () => {
   return (
@@ -32,14 +30,6 @@ const AppRouter = () => {
           {
             path: "admin",
             element: <AdminPage />,
-          },
-          {
-            path: "user-home",
-            element: <UserHomePage />,
-          },
-          {
-            path: "user-admin",
-            element: <UserAdminPage />,
           },
           {
             path: "*",
