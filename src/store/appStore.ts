@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { BaseCrudService } from '@/integrations';
 import { MemberTransactions, ActivityHistory } from '@/entities';
+import { useUserStore } from './userStore';
 
 export interface Member {
   _id: string;
@@ -13,6 +14,7 @@ export interface Member {
   instagram?: string;
   phone?: string;
   profileImage?: string;
+  userId?: string;
 }
 
 export interface CostEntry {
@@ -23,6 +25,7 @@ export interface CostEntry {
   reason: string;
   category?: string;
   currency?: string;
+  userId?: string;
 }
 
 export interface CookingRotation {
@@ -78,8 +81,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   loadMembers: async () => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const result = await BaseCrudService.getAll<Member>('members');
-      set({ members: result.items || [] });
+      const filteredMembers = userId 
+        ? (result.items || []).filter(m => m.userId === userId)
+        : [];
+      set({ members: filteredMembers });
     } catch (error) {
       console.error('Error loading members:', error);
       set({ members: [] });
@@ -88,8 +97,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   loadCostHistory: async () => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const result = await BaseCrudService.getAll<CostEntry>('costhistory');
-      set({ costHistory: result.items || [] });
+      const filteredCosts = userId 
+        ? (result.items || []).filter(c => c.userId === userId)
+        : [];
+      set({ costHistory: filteredCosts });
     } catch (error) {
       console.error('Error loading cost history:', error);
       set({ costHistory: [] });
@@ -98,8 +113,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   loadMemberTransactions: async () => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
-      set({ memberTransactions: result.items || [] });
+      const filteredTransactions = userId 
+        ? (result.items || []).filter(t => (t as any).userId === userId)
+        : [];
+      set({ memberTransactions: filteredTransactions });
     } catch (error) {
       console.error('Error loading member transactions:', error);
       set({ memberTransactions: [] });
@@ -169,9 +190,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   addMember: async (member) => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const newMember = {
         ...member,
         _id: crypto.randomUUID(),
+        userId,
       };
       await BaseCrudService.create('members', newMember);
       
@@ -183,8 +208,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         timestamp: new Date().toISOString(),
       });
       
-      const result = await BaseCrudService.getAll<Member>('members');
-      set({ members: result.items || [] });
+      await get().loadMembers();
     } catch (error) {
       console.error('Error adding member:', error);
     }
@@ -193,8 +217,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   editMember: async (_id, updates) => {
     try {
       await BaseCrudService.update('members', { _id, ...updates });
-      const result = await BaseCrudService.getAll<Member>('members');
-      set({ members: result.items || [] });
+      await get().loadMembers();
     } catch (error) {
       console.error('Error editing member:', error);
     }
@@ -203,8 +226,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   deleteMember: async (_id) => {
     try {
       await BaseCrudService.delete('members', _id);
-      const result = await BaseCrudService.getAll<Member>('members');
-      set({ members: result.items || [] });
+      await get().loadMembers();
     } catch (error) {
       console.error('Error deleting member:', error);
     }
@@ -212,10 +234,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   addCostEntry: async (entry) => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const newEntry = {
         ...entry,
         _id: crypto.randomUUID(),
         transactionDate: new Date().toISOString().split('T')[0],
+        userId,
       };
       
       // Get member's previous balance if applicable
@@ -244,8 +270,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         timestamp: new Date().toISOString(),
       });
       
-      const result = await BaseCrudService.getAll<CostEntry>('costhistory');
-      set({ costHistory: result.items || [] });
+      await get().loadCostHistory();
     } catch (error) {
       console.error('Error adding cost entry:', error);
     }
@@ -254,8 +279,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   editCostEntry: async (_id, updates) => {
     try {
       await BaseCrudService.update('costhistory', { _id, ...updates });
-      const result = await BaseCrudService.getAll<CostEntry>('costhistory');
-      set({ costHistory: result.items || [] });
+      await get().loadCostHistory();
     } catch (error) {
       console.error('Error editing cost entry:', error);
     }
@@ -299,9 +323,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       
       await BaseCrudService.delete('costhistory', _id);
-      const membersResult = await BaseCrudService.getAll<Member>('members');
-      const costResult = await BaseCrudService.getAll<CostEntry>('costhistory');
-      set({ members: membersResult.items || [], costHistory: costResult.items || [] });
+      await get().loadMembers();
+      await get().loadCostHistory();
     } catch (error) {
       console.error('Error deleting cost entry:', error);
     }
@@ -324,6 +347,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   updateMemberAmount: async (_id, amount, isFromBazarMani = false) => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const member = get().members.find(m => m._id === _id);
       if (member) {
         const previousBalance = member.amount;
@@ -361,14 +387,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
               ? `Added to ${member.name}'s bazar money` 
               : `Subtracted from ${member.name}'s bazar money`,
             currency: 'INR',
+            userId,
           };
           await BaseCrudService.create('membertransactions', newTransaction);
         }
         
         // Reload members and transactions
-        const membersResult = await BaseCrudService.getAll<Member>('members');
-        const transactionsResult = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
-        set({ members: membersResult.items || [], memberTransactions: transactionsResult.items || [] });
+        await get().loadMembers();
+        await get().loadMemberTransactions();
       }
     } catch (error) {
       console.error('Error updating member amount:', error);
@@ -377,6 +403,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   addMemberTransaction: async (memberId, amount, transactionType, notes) => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const newTransaction = {
         _id: crypto.randomUUID(),
         memberId,
@@ -385,6 +414,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         transactionDate: new Date().toISOString(),
         notes,
         currency: 'INR',
+        userId,
       };
       await BaseCrudService.create('membertransactions', newTransaction);
       
@@ -398,8 +428,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         timestamp: new Date().toISOString(),
       });
       
-      const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
-      set({ memberTransactions: result.items || [] });
+      await get().loadMemberTransactions();
     } catch (error) {
       console.error('Error adding member transaction:', error);
     }
@@ -427,8 +456,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       
       await BaseCrudService.delete('membertransactions', _id);
-      const result = await BaseCrudService.getAll<MemberTransactions>('membertransactions');
-      set({ memberTransactions: result.items || [] });
+      await get().loadMemberTransactions();
     } catch (error) {
       console.error('Error deleting member transaction:', error);
     }
@@ -436,10 +464,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   addActivityLog: async (activity) => {
     try {
+      const currentUser = useUserStore.getState().currentUser;
+      const userId = currentUser?.userId;
+      
       const newActivity = {
         ...activity,
         _id: crypto.randomUUID(),
         timestamp: new Date().toISOString(),
+        userId,
       };
       await BaseCrudService.create('activityhistory', newActivity);
     } catch (error) {
@@ -459,7 +491,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
         await BaseCrudService.delete('costhistory', entry._id);
       }
       
-      set({ members: [], costHistory: [] });
+      const transactions = get().memberTransactions;
+      for (const transaction of transactions) {
+        await BaseCrudService.delete('membertransactions', transaction._id);
+      }
+      
+      set({ members: [], costHistory: [], memberTransactions: [] });
     } catch (error) {
       console.error('Error resetting all data:', error);
     }
@@ -475,10 +512,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     // Set up new interval to refresh every 10 seconds
     const interval = setInterval(async () => {
       try {
-        await get().loadMembers();
-        await get().loadCostHistory();
-        await get().loadMemberTransactions();
-        await get().loadCookingRotation();
+        const currentUser = useUserStore.getState().currentUser;
+        if (currentUser) {
+          await get().loadMembers();
+          await get().loadCostHistory();
+          await get().loadMemberTransactions();
+          await get().loadCookingRotation();
+        }
       } catch (error) {
         console.error('Error in auto-refresh:', error);
       }

@@ -21,6 +21,8 @@ export interface ActivityHistory {
   memberName?: string;
   /** @wixFieldType datetime */
   timestamp?: Date | string;
+  /** @wixFieldType text */
+  userId?: string;
 }
 
 
@@ -69,6 +71,8 @@ export interface CostHistory {
   category?: string;
   /** @wixFieldType text */
   currency?: string;
+  /** @wixFieldType text */
+  userId?: string;
 }
 
 
@@ -119,6 +123,8 @@ export interface Members {
   email?: string;
   /** @wixFieldType boolean */
   isActive?: boolean;
+  /** @wixFieldType text */
+  userId?: string;
 }
 
 
@@ -142,4 +148,6 @@ export interface MemberTransactions {
   notes?: string;
   /** @wixFieldType text */
   currency?: string;
+  /** @wixFieldType text */
+  userId?: string;
 }
