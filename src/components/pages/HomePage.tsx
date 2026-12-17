@@ -3,7 +3,6 @@ import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import WhatsAppSection from '@/components/WhatsAppSection';
 import QRCodeSection from '@/components/QRCodeSection';
 import DownloadReportModal from '@/components/DownloadReportModal';
 import MemberPaymentHistoryModal from '@/components/MemberPaymentHistoryModal';
@@ -460,7 +459,6 @@ export default function HomePage() {
         )}
       </AnimatePresence>
       <QRCodeSection />
-      <WhatsAppSection />
       <Footer />
       {/* Cost Added Success Animation */}
       <CostAddedSuccessAnimation

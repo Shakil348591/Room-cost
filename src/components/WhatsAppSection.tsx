@@ -47,27 +47,7 @@ export default function WhatsAppSection() {
       className="w-full bg-white border-t border-gray-200 py-6"
     >
       <div className="max-w-[100rem] mx-auto px-6">
-        <div className="flex flex-col items-center justify-center gap-4">
-          <div className="text-center">
-            <h3 className="font-heading text-lg font-semibold text-gray-800 mb-2">
-              Share Update on WhatsApp
-            </h3>
-            <p className="font-paragraph text-sm text-gray-600 mb-4">
-              Send live group data to WhatsApp with one click
-            </p>
-          </div>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleWhatsAppClick}
-            className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors shadow-md"
-          >
-            <MessageCircle className="w-5 h-5" />
-            Share on WhatsApp
-          </motion.button>
-          {/* Preview of data that will be sent */}
 
-        </div>
       </div>
     </motion.section>
   );
