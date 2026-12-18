@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GripVertical, Plus, X, Save } from 'lucide-react';
+import { GripVertical, Plus, X, Save, Power } from 'lucide-react';
 import { useAppStore, Member } from '@/store/appStore';
 
 export default function CookingRotationManager() {
-  const { members, cookingRotation, saveCookingRotation, loadCookingRotation } = useAppStore();
+  const { members, cookingRotation, saveCookingRotation, loadCookingRotation, toggleCookingRotationActive } = useAppStore();
   const [rotationOrder, setRotationOrder] = useState<string[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isTogglingActive, setIsTogglingActive] = useState(false);
 
   useEffect(() => {
     loadCookingRotation();
@@ -64,6 +65,17 @@ export default function CookingRotationManager() {
     }
   };
 
+  const handleToggleActive = async () => {
+    if (cookingRotation) {
+      setIsTogglingActive(true);
+      try {
+        await toggleCookingRotationActive();
+      } finally {
+        setIsTogglingActive(false);
+      }
+    }
+  };
+
   const availableMembers = members.filter(m => !rotationOrder.includes(m._id));
 
   return (
@@ -74,17 +86,47 @@ export default function CookingRotationManager() {
       className="bg-white rounded-2xl p-6 shadow-sm"
     >
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Cooking Rotation</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-gray-800">Cooking Rotation</h2>
+          {cookingRotation && (
+            <motion.div
+              animate={{ opacity: cookingRotation.isActive ? 1 : 0.5 }}
+              className={`px-3 py-1 rounded-full text-xs font-semibold text-white ${
+                cookingRotation.isActive ? 'bg-green-500' : 'bg-gray-400'
+              }`}
+            >
+              {cookingRotation.isActive ? '🟢 Active' : '⚫ Inactive'}
+            </motion.div>
+          )}
+        </div>
         {!isEditing && (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsEditing(true)}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Edit Rotation
-          </motion.button>
+          <div className="flex gap-2">
+            {cookingRotation && rotationOrder.length > 0 && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleToggleActive}
+                disabled={isTogglingActive}
+                className={`${
+                  cookingRotation.isActive
+                    ? 'bg-red-500 hover:bg-red-600'
+                    : 'bg-green-500 hover:bg-green-600'
+                } disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors`}
+              >
+                <Power className="w-5 h-5" />
+                {cookingRotation.isActive ? 'Turn Off' : 'Turn On'}
+              </motion.button>
+            )}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setIsEditing(true)}
+              className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Edit Rotation
+            </motion.button>
+          </div>
         )}
       </div>
 

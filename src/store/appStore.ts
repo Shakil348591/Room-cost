@@ -58,6 +58,7 @@ interface AppStore {
   loadMemberTransactions: () => Promise<void>;
   loadCookingRotation: () => Promise<void>;
   saveCookingRotation: (memberIds: string[]) => Promise<void>;
+  toggleCookingRotationActive: () => Promise<void>;
   getTodaysCookingMemberId: () => string | null;
   getTotalContribution: () => number;
   getTotalPaid: () => number;
@@ -146,9 +147,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
+  toggleCookingRotationActive: async () => {
+    try {
+      const existing = get().cookingRotation;
+      if (existing) {
+        const newActiveState = !existing.isActive;
+        await BaseCrudService.update('cookingrotatation', {
+          _id: existing._id,
+          isActive: newActiveState,
+        });
+        await get().loadCookingRotation();
+      }
+    } catch (error) {
+      console.error('Error toggling cooking rotation active state:', error);
+    }
+  },
+
   getTodaysCookingMemberId: () => {
     const rotation = get().cookingRotation;
-    if (!rotation || !rotation.memberSequence) {
+    if (!rotation || !rotation.memberSequence || !rotation.isActive) {
       return null;
     }
     const memberIds = rotation.memberSequence.split(',').filter(id => id.trim());
