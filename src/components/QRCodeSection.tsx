@@ -1,28 +1,43 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import QR_IMAGE_URL from '../../phonepe-qr-code.jpg';
+import { BaseCrudService } from '@/integrations/cms/service';
 
 export default function QRCodeSection() {
+  const [qrImage, setQrImage] = useState<string>(QR_IMAGE_URL);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    BaseCrudService.getById<any>('sitesettings', 'qr-code')
+      .then((setting) => {
+        if (isMounted && typeof setting?.qrImage === 'string' && setting.qrImage.length > 0) {
+          setQrImage(setting.qrImage);
+        }
+      })
+      .catch((error) => {
+        console.error('Could not load uploaded QR image:', error);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const handleDownloadQR = async () => {
     try {
-      const response = await fetch(QR_IMAGE_URL);
-
-      if (!response.ok) {
-        throw new Error('QR Code download failed');
-      }
+      const response = await fetch(qrImage);
+      if (!response.ok) throw new Error('QR Code download failed');
 
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-
       link.href = url;
-      link.download = 'phonepe-qr-code.jpg';
-
+      link.download = 'bazar-bank-qr-code';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Download failed:', error);
@@ -53,7 +68,7 @@ export default function QRCodeSection() {
             >
               <div className="p-6 bg-primary-foreground rounded-[50px] border-[5px] border-solid border-black">
                 <img
-                  src={QR_IMAGE_URL}
+                  src={qrImage}
                   alt="PhonePe QR Code"
                   width={320}
                   height={320}
