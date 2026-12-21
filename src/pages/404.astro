@@ -1,0 +1,22 @@
+---
+import { Head } from "@/components/Head";
+import AppRouter from "@/components/Router";
+import "@/styles/global.css";
+---
+
+<html lang="en" class="w-full h-full">
+  <head>
+    <Head />
+    <script is:inline>
+      if (window.location.pathname.endsWith('/admin') || window.location.pathname.endsWith('/admin/')) {
+        var base = window.location.pathname.replace(/\/admin\/?$/, '/');
+        window.location.replace(base + '#/admin');
+      }
+    </script>
+  </head>
+  <body class="w-full h-full">
+    <div id="root" class="w-full h-full">
+      <AppRouter client:only="react" />
+    </div>
+  </body>
+</html>
