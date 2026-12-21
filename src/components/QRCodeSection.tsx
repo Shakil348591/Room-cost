@@ -1,8 +1,6 @@
-
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
-import { Image } from '@/components/ui/image';
 import QR_IMAGE_URL from '../../phonepe-qr-code.jpg';
 
 export default function QRCodeSection() {
@@ -54,12 +52,13 @@ export default function QRCodeSection() {
               className="flex justify-center"
             >
               <div className="p-6 bg-primary-foreground rounded-[50px] border-[5px] border-solid border-black">
-                <Image
+                <img
                   src={QR_IMAGE_URL}
                   alt="PhonePe QR Code"
                   width={320}
                   height={320}
                   className="rounded-lg"
+                  style={{ width: 320, height: 320, objectFit: 'contain' }}
                 />
               </div>
             </motion.div>
