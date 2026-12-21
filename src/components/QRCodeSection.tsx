@@ -12,7 +12,7 @@ export default function QRCodeSection() {
 
     BaseCrudService.getById<any>('sitesettings', 'qr-code')
       .then((setting) => {
-        if (isMounted && typeof setting?.qrImage === 'string' && setting.qrImage.length > 0) {
+        if (isMounted && typeof setting?.qrImage === 'string' && setting.qrImage.trim().length > 0) {
           setQrImage(setting.qrImage);
         }
       })
@@ -69,6 +69,9 @@ export default function QRCodeSection() {
               <div className="p-6 bg-primary-foreground rounded-[50px] border-[5px] border-solid border-black">
                 <img
                   src={qrImage}
+                  onError={() => {
+                    if (qrImage !== QR_IMAGE_URL) setQrImage(QR_IMAGE_URL);
+                  }}
                   alt="PhonePe QR Code"
                   width={320}
                   height={320}
