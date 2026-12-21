@@ -9,7 +9,7 @@ import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
 import { BaseCrudService } from '@/integrations/cms/service';
-import QR_IMAGE_URL from '../../phonepe-qr-code.jpg';
+import QR_IMAGE_URL from '../../../phonepe-qr-code.jpg';
 
 const ADMIN_PASSCODE = '7086';
 
