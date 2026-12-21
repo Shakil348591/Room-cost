@@ -38,7 +38,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 z-40"
+            className="fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-40"
             onClick={handleCloseMenu}
           />
         )}
@@ -50,7 +50,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-lg z-50 flex flex-col"
+            className="premium-more-panel fixed top-0 right-0 bottom-0 w-full max-w-md bg-white/80 shadow-lg z-50 flex flex-col"
           >
             {/* Header with Close Button */}
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
