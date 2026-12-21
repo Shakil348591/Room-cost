@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 
-const QR_IMAGE_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/phonepe-qr-code.jpeg`;
+const QR_IMAGE_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/Phonepe-qr-code.jpg`;
 
 export default function QRCodeSection() {
   const handleDownloadQR = async () => {
@@ -13,7 +13,7 @@ export default function QRCodeSection() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'phonepe-qr-code.jpeg';
+      link.download = 'Phonepe-qr-code.jpg';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
