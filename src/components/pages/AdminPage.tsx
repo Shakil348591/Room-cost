@@ -8,6 +8,7 @@ import CostAddedSuccessAnimation from '@/components/CostAddedSuccessAnimation';
 import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
+import { BaseCrudService } from '@/integrations/cms/service';
 
 const ADMIN_PASSCODE = '7086';
 
@@ -22,6 +23,10 @@ export default function AdminPage() {
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const qrFileInputRef = useRef<HTMLInputElement>(null);
+  const [qrImage, setQrImage] = useState('');
+  const [qrUploadStatus, setQrUploadStatus] = useState('');
+  const [isQrSaving, setIsQrSaving] = useState(false);
   
   // ... keep existing code (Cost entry form state)
   const [showCostForm, setShowCostForm] = useState(false);
@@ -40,7 +45,62 @@ export default function AdminPage() {
     loadMembers();
     loadCostHistory();
     loadMemberTransactions();
+    BaseCrudService.getById<any>('sitesettings', 'qr-code')
+      .then((setting) => {
+        if (typeof setting?.qrImage === 'string') setQrImage(setting.qrImage);
+      })
+      .catch((error) => console.error('Could not load QR image setting:', error));
   }, [loadMembers, loadCostHistory, loadMemberTransactions]);
+
+  const handleQrImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setQrUploadStatus('Please choose an image file.');
+      event.target.value = '';
+      return;
+    }
+
+    // Keep the Firestore document safely below its 1 MiB document limit.
+    if (file.size > 700 * 1024) {
+      setQrUploadStatus('Image is too large. Please choose an image under 700 KB.');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setQrImage(reader.result);
+        setQrUploadStatus('Image selected. Press Save QR Code to publish it.');
+      }
+    };
+    reader.onerror = () => setQrUploadStatus('Could not read this image. Please try another file.');
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveQrImage = async () => {
+    if (!qrImage) {
+      setQrUploadStatus('Please select a QR image first.');
+      return;
+    }
+
+    setIsQrSaving(true);
+    setQrUploadStatus('');
+    try {
+      await BaseCrudService.create('sitesettings', {
+        _id: 'qr-code',
+        qrImage,
+      });
+      setQrUploadStatus('QR code saved successfully. It will now appear on the home page.');
+    } catch (error) {
+      console.error('Could not save QR image:', error);
+      setQrUploadStatus('Save failed. Please check the Firebase Firestore permissions and try again.');
+    } finally {
+      setIsQrSaving(false);
+    }
+  };
 
   const handlePasscodeSubmit = () => {
     if (passcode === ADMIN_PASSCODE) {
@@ -311,6 +371,51 @@ export default function AdminPage() {
 
           {/* Cooking Rotation Manager Section */}
           <CookingRotationManager />
+
+          {/* QR Code Image Settings */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-white rounded-2xl p-6 shadow-sm"
+          >
+            <div className="mb-4">
+              <h2 className="text-2xl font-bold text-gray-800">QR Code Image</h2>
+              <p className="text-sm text-gray-600 mt-1">Upload a QR image here. Saving it will update the QR code shown on the home page.</p>
+            </div>
+            {qrImage && (
+              <div className="mb-4 flex justify-center rounded-xl bg-gray-50 p-4">
+                <img src={qrImage} alt="QR code preview" className="max-h-64 max-w-full object-contain" />
+              </div>
+            )}
+            <input
+              ref={qrFileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleQrImageUpload}
+              className="hidden"
+            />
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => qrFileInputRef.current?.click()}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-2"
+              >
+                <Upload className="w-5 h-5" />
+                Choose QR Image
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveQrImage}
+                disabled={!qrImage || isQrSaving}
+                className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-4 rounded-lg"
+              >
+                {isQrSaving ? 'Saving...' : 'Save QR Code'}
+              </button>
+            </div>
+            {qrUploadStatus && <p role="status" className="mt-3 text-sm text-gray-700">{qrUploadStatus}</p>}
+            <p className="mt-2 text-xs text-gray-500">PNG, JPG or WebP • Maximum 700 KB</p>
+          </motion.div>
 
           {/* Members Management Section */}
           <motion.div
