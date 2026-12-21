@@ -25,7 +25,7 @@ export default function BottomNavigation() {
   return (
     <nav className="premium-bottom-nav" aria-label="Main navigation">
       <motion.button type="button" className={itemClass('home')} whileTap={{ scale: 0.96 }}
-        onClick={() => { closeMore(); setActive('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        onClick={() => { closeMore(); window.dispatchEvent(new Event('room-cost:close-add')); setActive('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         aria-label="Home" aria-pressed={active === 'home'}>
         {active === 'home' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 360, damping: 30 }} />}
         <Home aria-hidden="true" /><span>Home</span>
