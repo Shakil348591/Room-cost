@@ -141,8 +141,8 @@
     white-space: nowrap;
   }
 
-  /* The old floating action remains available on larger screens; mobile uses the dock. */
-  body:has(.premium-bottom-nav) [class~="bottom-20"][class~="right-8"] {
+  /* Replace the old green floating button with the central dock action on mobile. */
+  .legacy-floating-add-cost {
     display: none !important;
   }
 
