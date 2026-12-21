@@ -17,8 +17,13 @@ export default function HomePage() {
 
   useEffect(() => {
     const openAddCost = () => setIsModalOpen(true);
+    const closeAddCost = () => setIsModalOpen(false);
     window.addEventListener('room-cost:open-add', openAddCost);
-    return () => window.removeEventListener('room-cost:open-add', openAddCost);
+    window.addEventListener('room-cost:close-add', closeAddCost);
+    return () => {
+      window.removeEventListener('room-cost:open-add', openAddCost);
+      window.removeEventListener('room-cost:close-add', closeAddCost);
+    };
   }, []);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
@@ -329,7 +334,7 @@ export default function HomePage() {
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
+              className="add-cost-sheet w-full bg-white rounded-t-2xl p-6 max-w-md mx-auto"
             >
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-semibold text-gray-800">Add New Cost</h2>
