@@ -9,7 +9,7 @@
 @media (max-width: 767px) {
   .premium-bottom-nav {
     position: fixed;
-    z-index: 45;
+    z-index: 60;
     left: max(18px, env(safe-area-inset-left));
     right: max(18px, env(safe-area-inset-right));
     bottom: max(10px, env(safe-area-inset-bottom));
