@@ -14,6 +14,12 @@ export default function HomePage() {
   const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, addMemberTransaction, loadMembers, loadCostHistory, loadMemberTransactions, loadCookingRotation, getTodaysCookingMemberId, startAutoRefresh, stopAutoRefresh } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    const openAddCost = () => setIsModalOpen(true);
+    window.addEventListener('room-cost:open-add', openAddCost);
+    return () => window.removeEventListener('room-cost:open-add', openAddCost);
+  }, []);
   const [selectedEntry, setSelectedEntry] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
   const [formData, setFormData] = useState({ memberId: '', amount: '', reason: '' });
@@ -234,7 +240,7 @@ export default function HomePage() {
         </div>
       </main>
       {/* Floating Add Cost Button with Bag Animation */}
-      <div className="fixed bottom-20 right-8 z-40">
+      <div className="legacy-floating-add-cost fixed bottom-20 right-8 z-40">
         <motion.div
           animate={{
             boxShadow: isModalOpen ? 'none' : [
