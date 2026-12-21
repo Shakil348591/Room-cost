@@ -25,17 +25,17 @@ export default function BottomNavigation() {
       <motion.button type="button" className={itemClass('home')} whileTap={{ scale: 0.96 }}
         onClick={() => { setActive('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         aria-label="Home" aria-pressed={active === 'home'}>
-        {active === 'home' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
+        {active === 'home' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 360, damping: 30 }} />}
         <Home aria-hidden="true" /><span>Home</span>
       </motion.button>
       <motion.button type="button" className={itemClass('add')} whileTap={{ scale: 0.96 }}
         onClick={openAddCost} aria-label="Add Cost" aria-pressed={active === 'add'}>
-        {active === 'add' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
+        {active === 'add' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 360, damping: 30 }} />}
         <Plus aria-hidden="true" /><span>Add Cost</span>
       </motion.button>
       <motion.button type="button" className={itemClass('more')} whileTap={{ scale: 0.96 }}
         onClick={openMore} aria-label="More options" aria-pressed={active === 'more'}>
-        {active === 'more' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
+        {active === 'more' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 360, damping: 30 }} />}
         <MoreHorizontal aria-hidden="true" /><span>More</span>
       </motion.button>
     </nav>
