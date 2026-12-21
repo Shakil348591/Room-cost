@@ -3,3 +3,167 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@keyframes premium-nav-pulse {
+  0%, 100% { box-shadow: 0 10px 28px rgba(37, 99, 235, .32), 0 0 0 0 rgba(59, 130, 246, .28); }
+  50% { box-shadow: 0 12px 34px rgba(37, 99, 235, .42), 0 0 0 10px rgba(59, 130, 246, 0); }
+}
+
+@keyframes premium-nav-shimmer {
+  0% { transform: translateX(-140%) rotate(18deg); }
+  55%, 100% { transform: translateX(160%) rotate(18deg); }
+}
+
+.premium-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .premium-bottom-nav {
+    position: fixed;
+    z-index: 45;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    height: 76px;
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 1fr;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 25px;
+    background: rgba(255, 255, 255, .78);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: 0 14px 42px rgba(15, 23, 42, .18), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+
+  .premium-nav-item {
+    min-width: 0;
+    height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    border-radius: 17px;
+    background: transparent;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .premium-nav-item svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2.1;
+  }
+
+  .premium-nav-item:active {
+    color: #1d4ed8;
+    background: rgba(219, 234, 254, .72);
+  }
+
+  .premium-add-cost {
+    position: relative;
+    justify-self: center;
+    align-self: center;
+    width: 76px;
+    height: 88px;
+    margin-top: -31px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 0 0 1px;
+    border: 0;
+    background: transparent;
+    color: #1e40af;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .premium-add-icon {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 62px;
+    height: 62px;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 4px solid rgba(255,255,255,.96);
+    border-radius: 22px;
+    color: white;
+    background: linear-gradient(145deg, #2563eb 0%, #4f46e5 52%, #7c3aed 100%);
+    animation: premium-nav-pulse 2.8s ease-in-out infinite;
+  }
+
+  .premium-add-icon::after {
+    content: "";
+    position: absolute;
+    inset: -35% auto -35% -45%;
+    width: 34%;
+    background: rgba(255,255,255,.32);
+    filter: blur(5px);
+    animation: premium-nav-shimmer 3.8s ease-in-out infinite;
+  }
+
+  .premium-add-icon svg {
+    width: 29px;
+    height: 29px;
+    stroke-width: 2.8;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.18));
+  }
+
+  .premium-add-orbit {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 70px;
+    height: 70px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(99, 102, 241, .22);
+    border-radius: 25px;
+    pointer-events: none;
+  }
+
+  .premium-add-label {
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+  }
+
+  /* The old floating action remains available on larger screens; mobile uses the dock. */
+  body:has(.premium-bottom-nav) [class~="bottom-20"][class~="right-8"] {
+    display: none !important;
+  }
+
+  /* The menu is opened from the dock's More control on mobile. */
+  header button[aria-label="Open contact menu"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body:has(.premium-bottom-nav) main {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-add-icon,
+  .premium-add-icon::after {
+    animation: none !important;
+  }
+}
