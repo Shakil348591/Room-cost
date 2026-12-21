@@ -1,22 +1,30 @@
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import { Image } from '@/components/ui/image';
-
-const QR_IMAGE_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/Phonepe-qr-code.jpg`;
+import QR_IMAGE_URL from '../../phonepe-qr-code.jpg';
 
 export default function QRCodeSection() {
   const handleDownloadQR = async () => {
     try {
       const response = await fetch(QR_IMAGE_URL);
+
+      if (!response.ok) {
+        throw new Error('QR Code download failed');
+      }
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
+
       link.href = url;
-      link.download = 'Phonepe-qr-code.jpg';
+      link.download = 'phonepe-qr-code.jpg';
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Download failed:', error);
@@ -35,10 +43,11 @@ export default function QRCodeSection() {
         >
           <div className="text-center space-y-6">
             <div>
-              <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">Bazar Bank Qr Code</h2>
+              <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">
+                Bazar Bank Qr Code
+              </h2>
             </div>
 
-            {/* QR Code Image */}
             <motion.div
               whileHover={{ scale: 1.05 }}
               transition={{ duration: 0.3 }}
@@ -55,7 +64,6 @@ export default function QRCodeSection() {
               </div>
             </motion.div>
 
-            {/* Download Button */}
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
