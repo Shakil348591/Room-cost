@@ -9,6 +9,7 @@ import { useAppStore, Member, CostEntry } from '@/store/appStore';
 import { MemberTransactions } from '@/entities';
 import { Image } from '@/components/ui/image';
 import { BaseCrudService } from '@/integrations/cms/service';
+import QR_IMAGE_URL from '../../phonepe-qr-code.jpg';
 
 const ADMIN_PASSCODE = '7086';
 
@@ -24,7 +25,7 @@ export default function AdminPage() {
   const [formData, setFormData] = useState({ name: '', amount: '', color: 'bg-orange-400', instagram: '', phone: '', profileImage: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const qrFileInputRef = useRef<HTMLInputElement>(null);
-  const [qrImage, setQrImage] = useState('');
+  const [qrImage, setQrImage] = useState<string>(QR_IMAGE_URL);
   const [qrUploadStatus, setQrUploadStatus] = useState('');
   const [isQrSaving, setIsQrSaving] = useState(false);
   
