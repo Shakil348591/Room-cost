@@ -1,29 +1,41 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Home, Plus, MoreHorizontal } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
+type NavItem = 'home' | 'add' | 'more';
+
 export default function BottomNavigation() {
   const location = useLocation();
+  const [active, setActive] = useState<NavItem>('home');
   if (location.pathname !== '/') return null;
 
-  const openAddCost = () => window.dispatchEvent(new Event('room-cost:open-add'));
-  const openMore = () => document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click();
+  const openAddCost = () => {
+    setActive('add');
+    window.dispatchEvent(new Event('room-cost:open-add'));
+  };
+  const openMore = () => {
+    setActive('more');
+    document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click();
+  };
+  const itemClass = (item: NavItem) => `premium-nav-item${active === item ? ' is-active' : ''}`;
 
   return (
     <nav className="premium-bottom-nav" aria-label="Main navigation">
-      <motion.button type="button" className="premium-nav-item premium-nav-home is-active" whileTap={{ scale: 0.88 }}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Home">
+      <motion.button type="button" className={itemClass('home')} whileTap={{ scale: 0.96 }}
+        onClick={() => { setActive('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        aria-label="Home" aria-pressed={active === 'home'}>
+        {active === 'home' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
         <Home aria-hidden="true" /><span>Home</span>
       </motion.button>
-      <motion.button type="button" className="premium-add-cost" whileTap={{ scale: 0.92, y: 2 }}
-        onClick={openAddCost} aria-label="Add Cost">
-        <span className="premium-add-orbit" />
-        <span className="premium-add-icon"><Plus aria-hidden="true" /></span>
-        <span className="premium-add-label">Add Cost</span>
+      <motion.button type="button" className={itemClass('add')} whileTap={{ scale: 0.96 }}
+        onClick={openAddCost} aria-label="Add Cost" aria-pressed={active === 'add'}>
+        {active === 'add' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
+        <Plus aria-hidden="true" /><span>Add Cost</span>
       </motion.button>
-      <motion.button type="button" className="premium-nav-item" whileTap={{ scale: 0.88 }}
-        onClick={openMore} aria-label="More options">
+      <motion.button type="button" className={itemClass('more')} whileTap={{ scale: 0.96 }}
+        onClick={openMore} aria-label="More options" aria-pressed={active === 'more'}>
+        {active === 'more' && <motion.span className="premium-nav-active-bg" layoutId="premium-nav-active" transition={{ type: 'spring', stiffness: 430, damping: 34 }} />}
         <MoreHorizontal aria-hidden="true" /><span>More</span>
       </motion.button>
     </nav>
