@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Instagram, Phone, Download, MessageCircle, History } from 'lucide-react';
+import { Menu, Instagram, Phone, Download, MessageCircle } from 'lucide-react';
 import { useAppStore } from '@/store/appStore';
-import { useNavigate } from 'react-router-dom';
 
 interface ContactMenuProps {
   onDownloadClick?: () => void;
@@ -12,7 +11,11 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeView, setActiveView] = useState<'menu' | 'members'>('menu');
   const { members } = useAppStore();
-  const navigate = useNavigate();
+  useEffect(() => {
+    const closeFromBottomNav = () => handleCloseMenu();
+    window.addEventListener('room-cost:close-more', closeFromBottomNav);
+    return () => window.removeEventListener('room-cost:close-more', closeFromBottomNav);
+  }, []);
 
   const handleCloseMenu = () => {
     setIsOpen(false);
@@ -39,7 +42,7 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-slate-900/25 backdrop-blur-sm z-40"
-            onClick={handleCloseMenu}
+            aria-hidden="true"
           />
         )}
       </AnimatePresence>
@@ -52,21 +55,12 @@ export default function ContactMenu({ onDownloadClick }: ContactMenuProps) {
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             className="premium-more-panel fixed top-0 right-0 bottom-0 w-full max-w-md bg-white/80 shadow-lg z-50 flex flex-col"
           >
-            {/* Header with Close Button */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+            {/* Header: closes automatically from bottom navigation */}
+            <div className="flex items-center justify-start p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-800">
                 {activeView === 'menu' && 'Menu'}
                 {activeView === 'members' && 'Member Information'}
               </h2>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleCloseMenu}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                aria-label="Close menu"
-              >
-                <X className="w-6 h-6 text-gray-800" />
-              </motion.button>
             </div>
 
             {/* Menu View */}
