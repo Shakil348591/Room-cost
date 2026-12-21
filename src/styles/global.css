@@ -77,6 +77,12 @@
     to { transform: translateX(45%); }
   }
   .legacy-floating-add-cost { display: none !important; }
+  .add-cost-sheet {
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
   header button[aria-label="Open contact menu"] {
     position: absolute;
     width: 1px;
