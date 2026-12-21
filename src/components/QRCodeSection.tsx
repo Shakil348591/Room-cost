@@ -3,10 +3,12 @@ import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 
+const QR_IMAGE_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/phonepe-qr-code.jpeg`;
+
 export default function QRCodeSection() {
   const handleDownloadQR = async () => {
     try {
-      const response = await fetch('https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg');
+      const response = await fetch(QR_IMAGE_URL);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -34,7 +36,6 @@ export default function QRCodeSection() {
           <div className="text-center space-y-6">
             <div>
               <h2 className="text-2xl font-heading font-bold text-gray-900 mb-2">Bazar Bank Qr Code</h2>
-
             </div>
 
             {/* QR Code Image */}
@@ -45,7 +46,7 @@ export default function QRCodeSection() {
             >
               <div className="p-6 bg-primary-foreground rounded-[50px] border-[5px] border-solid border-black">
                 <Image
-                  src="https://static.wixstatic.com/media/848640_927ba4303fb74f39ba83f51ed98c7886~mv2.jpeg"
+                  src={QR_IMAGE_URL}
                   alt="PhonePe QR Code"
                   width={320}
                   height={320}
