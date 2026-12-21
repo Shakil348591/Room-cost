@@ -1,6 +1,6 @@
 import React from 'react';
 import { MemberProvider } from '@/integrations';
-import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
+import { createHashRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
 import { ScrollToTop } from '@/lib/scroll-to-top';
 import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import HomePage from '@/components/pages/HomePage';
@@ -15,34 +15,29 @@ const Layout = () => {
   );
 };
 
-const AppRouter = () => {
-  const router = createBrowserRouter(
-    [
+const router = createHashRouter([
+  {
+    path: "/",
+    element: <Layout />,
+    errorElement: <ErrorPage />,
+    children: [
       {
-        path: "/",
-        element: <Layout />,
-        errorElement: <ErrorPage />,
-        children: [
-          {
-            index: true,
-            element: <HomePage />,
-          },
-          {
-            path: "admin",
-            element: <AdminPage />,
-          },
-          {
-            path: "*",
-            element: <Navigate to="/" replace />,
-          },
-        ],
+        index: true,
+        element: <HomePage />,
+      },
+      {
+        path: "admin",
+        element: <AdminPage />,
+      },
+      {
+        path: "*",
+        element: <Navigate to="/" replace />,
       },
     ],
-    {
-      basename: import.meta.env.BASE_NAME || '/',
-    }
-  );
+  },
+]);
 
+const AppRouter = () => {
   return (
     <MemberProvider>
       <RouterProvider router={router} />
