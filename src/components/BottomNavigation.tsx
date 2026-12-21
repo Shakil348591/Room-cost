@@ -12,7 +12,7 @@ export default function BottomNavigation() {
 
   return (
     <nav className="premium-bottom-nav" aria-label="Main navigation">
-      <motion.button type="button" className="premium-nav-item" whileTap={{ scale: 0.88 }}
+      <motion.button type="button" className="premium-nav-item premium-nav-home is-active" whileTap={{ scale: 0.88 }}
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Home">
         <Home aria-hidden="true" /><span>Home</span>
       </motion.button>
