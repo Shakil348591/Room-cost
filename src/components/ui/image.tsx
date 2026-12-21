@@ -12,7 +12,13 @@ export type ImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   focalPointY?: number;
 };
 
-function resolveImageUrl(url: string): string {
+function resolveImageUrl(url: unknown): string | undefined {
+  // CMS records can contain non-string image values. Ignore those safely
+  // rather than calling string methods on an unexpected object or number.
+  if (typeof url !== 'string' || url.length === 0) {
+    return undefined;
+  }
+
   if (url.startsWith('wix:image://v1/')) {
     const uri = url.replace('wix:image://v1/', '').split('#')[0].split('/')[0];
     return `${STATIC_MEDIA_URL}${uri}`;
@@ -22,10 +28,10 @@ function resolveImageUrl(url: string): string {
 
 export const Image = forwardRef<HTMLImageElement, ImageProps>(
   ({ src, fittingType, originWidth, originHeight, focalPointX, focalPointY, className, style, ...props }, ref) => {
-    const [imgSrc, setImgSrc] = useState<string | undefined>(src ? resolveImageUrl(src) : undefined);
+    const [imgSrc, setImgSrc] = useState<string | undefined>(() => resolveImageUrl(src));
 
     useEffect(() => {
-      setImgSrc(src ? resolveImageUrl(src) : undefined);
+      setImgSrc(resolveImageUrl(src));
     }, [src]);
 
     if (!imgSrc) {
