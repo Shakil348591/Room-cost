@@ -8,7 +8,7 @@ export default function BottomNavigation(){
  if(!location.pathname.startsWith('/room/')||location.pathname.endsWith('/admin'))return null;
  const closeMore=()=>window.dispatchEvent(new Event('room-cost:close-more'));
  const openAdd=()=>{closeMore();setActive('add');window.dispatchEvent(new Event('room-cost:open-add'))};
- const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click()};
+ const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');document.querySelector<HTMLButtonElement>('button[aria-label="Open contact menu"]')?.click()};
  const openMonthly=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('monthly');navigate('/room/'+roomId+'/monthly-report')};
  const goHome=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('home');if(isReport)navigate('/room/'+roomId);else window.scrollTo({top:0,behavior:'smooth'})};
  const cls=(v:NavItem)=>'premium-nav-item'+(active===v?' is-active':'');
