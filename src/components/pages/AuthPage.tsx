@@ -35,7 +35,7 @@ export default function AuthPage() {
       const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
       if (profile.exists()) {
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
-        if (room.exists() && room.data().status === 'deleted') {
+        if (room.exists() && (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
           setError('Your space was deactivated by admin.');
           setCheckingSession(false);
@@ -81,7 +81,7 @@ export default function AuthPage() {
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
         if (!profile.exists()) throw new Error('Is Room Name ka profile nahi mila. Room Name dobara check karein.');
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
-        if (!room.exists() || room.data().status === 'deleted') {
+        if (!room.exists() || (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
           setError('Your space was deactivated by admin.');
           return;
