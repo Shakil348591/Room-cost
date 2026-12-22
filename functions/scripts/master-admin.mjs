@@ -28,22 +28,16 @@ if (credentials.project_id !== "room-602-ration") {
 
 if (action === "list") {
   const snapshot = await db.collection("rooms").get();
-  const rooms = snapshot.docs.map((doc) => ({
-    id: doc.id,
-    name: String(doc.data().name || "Unnamed Room"),
-    createdAt: doc.data().createdAt?.toDate?.()?.toISOString?.() || "Unknown",
-  })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // This repository is public: never print Room names or IDs into public Actions logs.
   const lines = [
-    "## Rooms in Firebase",
+    "## Firebase connection check",
     "",
-    "| Room name | Room ID | Created |",
-    "|---|---|---|",
-    ...rooms.map((room) => `| ${room.name.replaceAll("|", "\\|")} | \`${room.id}\` | ${room.createdAt} |`),
+    `Connected successfully. Total Rooms: **${snapshot.size}**.`,
     "",
-    "To delete a Room, run this workflow again with action **delete**, copy the exact Room ID, and enter its exact Room name as confirmation.",
+    "Room names and IDs are intentionally not printed because this repository is public. Copy the selected Room document ID and its exact name privately from Firebase Console → Firestore Database → rooms.",
   ];
   await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n"));
-  console.log(`Listed ${rooms.length} Room(s). No data was changed.`);
+  console.log(`Connection checked. ${snapshot.size} Room(s) found; no Room details or data were changed.`);
   process.exit(0);
 }
 
@@ -102,8 +96,6 @@ await db.recursiveDelete(roomRef);
 const summary = [
   "## Room permanently deleted",
   "",
-  `- **Room:** ${roomName}`,
-  `- **Room ID:** \`${roomId}\``,
   `- **Authentication accounts deleted:** ${deletedAccounts}`,
   `- **Room profiles deleted:** ${profiles.size}`,
   `- **Invites deleted:** ${invites.size}`,
@@ -113,4 +105,4 @@ const summary = [
   "No other Room was targeted.",
 ];
 await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n"));
-console.log(`Deleted Room "${roomName}" (${roomId}).`);
+console.log("Selected Room deletion completed. Room name and ID were not printed.");
