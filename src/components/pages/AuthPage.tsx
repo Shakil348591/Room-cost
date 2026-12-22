@@ -68,12 +68,6 @@ export default function AuthPage() {
           role: 'owner',
           createdAt: serverTimestamp(),
         });
-        tx.set(doc(db, 'rooms', roomId, 'members', credential.user.uid), {
-          uid: credential.user.uid,
-          roomName: cleanName,
-          role: 'owner',
-          joinedAt: serverTimestamp(),
-        });
         tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash });
       });
 
