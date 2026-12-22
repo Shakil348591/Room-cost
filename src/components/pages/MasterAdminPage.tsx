@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
-import { collection, getDocs, orderBy, query, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 // Replace this with the UID of the dedicated Master Admin Firebase Authentication user.
-const MASTER_ADMIN_UID = 'REPLACE_WITH_MASTER_ADMIN_UID';
+const MASTER_ADMIN_UID = 'R7j9ckqQnYNQWFJI4ZvxOLGiQio2';
 
 type Room = { id: string; name: string; status?: string };
 
@@ -29,7 +29,7 @@ export default function MasterAdminPage() {
     if (!isMaster) return;
     setLoading(true); setError('');
     try {
-      const snap = await getDocs(query(collection(db, 'rooms'), orderBy('createdAt', 'desc')));
+      const snap = await getDocs(collection(db, 'rooms'));
       setRooms(snap.docs.map((item) => ({ id: item.id, name: String(item.data().name || 'Unnamed Room'), status: String(item.data().status || 'active') })));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Rooms की list नहीं खुल पाई। Firestore Rules जाँचें।');
