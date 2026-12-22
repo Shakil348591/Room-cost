@@ -33,7 +33,8 @@ service cloud.firestore {
    allow delete: if roomOwner(roomId);
    match /members/{memberId}{
     allow read: if roomMember(roomId);
-    allow create,update,delete: if roomOwner(roomId);
+    allow create,delete: if roomOwner(roomId);
+    allow update: if roomOwner(roomId) || (roomMember(roomId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount']) && request.resource.data.amount is number && request.resource.data.amount >= resource.data.amount);
    }
    match /expenses/{expenseId}{
     allow read: if roomMember(roomId);
@@ -41,7 +42,8 @@ service cloud.firestore {
     allow update,delete: if roomOwner(roomId);
    }
    match /transactions/{transactionId}{
-    allow read,create,update,delete: if roomOwner(roomId);
+    allow read,create: if roomMember(roomId);
+    allow update,delete: if roomOwner(roomId);
    }
    match /monthlyReports/{monthId}{
     allow read: if roomMember(roomId);
