@@ -8,16 +8,58 @@ import RoomAdminPage from '@/components/pages/RoomAdminPage';
 import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
 import MasterAdminPage from '@/components/pages/MasterAdminPage';
 import BottomNavigation from '@/components/BottomNavigation';
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+
+const RoomAccessGuard = ({ roomId, children }: { roomId: string; children: React.ReactNode }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    if (!roomId || location.pathname.endsWith('/deactivated')) { setChecking(false); return; }
+    let stopRoom: (() => void) | undefined;
+    const stopAuth = onAuthStateChanged(auth, (user) => {
+      stopRoom?.();
+      if (!user) { navigate('/', { replace: true }); return; }
+      setChecking(true);
+      stopRoom = onSnapshot(doc(db, 'rooms', roomId), (snapshot) => {
+        if (!snapshot.exists()) { void signOut(auth); navigate('/', { replace: true }); return; }
+        const status = snapshot.data().status;
+        if (status === 'deactivated' || status === 'deleted') {
+          navigate(`/room/${roomId}/deactivated`, { replace: true });
+          void signOut(auth);
+          return;
+        }
+        setChecking(false);
+      }, (error) => {
+        console.error('[Room Cost] Room status check failed', error);
+        setChecking(false);
+      });
+    });
+    return () => { stopAuth(); stopRoom?.(); };
+  }, [roomId, location.pathname, navigate]);
+  if (location.pathname.endsWith('/deactivated')) return <>{children}</>;
+  if (checking) return <main className="flex min-h-screen items-center justify-center bg-blue-100 px-4 text-slate-700"><p className="rounded-2xl bg-white px-6 py-4 shadow">Checking room access…</p></main>;
+  return <>{children}</>;
+};
+
+const RoomDeactivatedPage = () => <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl border border-red-200/20 bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl shadow-inner">!</div><p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Access restricted</p><h1 className="mt-2 text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><div className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-5"><p className="text-lg font-bold leading-relaxed text-red-800">Your room is deactivated for security reason.</p><p className="mt-2 text-sm text-red-700">Please contact developer.</p></div><a href="tel:+917086363614" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 font-bold text-white shadow-lg shadow-red-200">☎ Click to contact developer</a><p className="mt-4 text-xs text-slate-400">Room access is currently unavailable.</p></div></section></main>;
 
 const Layout = () => {
   const location = useLocation();
   const showNavigation = location.pathname.startsWith('/room/') && !location.pathname.endsWith('/admin');
-  return <><ScrollToTop /><Outlet />{showNavigation && <BottomNavigation />}</>;
+  const roomMatch = location.pathname.match(/^\/room\/([^/]+)/);
+  const roomId = roomMatch?.[1] || '';
+  const content = <Outlet />;
+  return <><ScrollToTop />{roomId ? <RoomAccessGuard roomId={roomId}>{content}</RoomAccessGuard> : content}{showNavigation && !location.pathname.endsWith('/deactivated') && <BottomNavigation />}</>;
 };
 
 const router = createHashRouter([
   { path: '/', element: <Layout />, errorElement: <ErrorPage />, children: [
     { index: true, element: <AuthPage /> },
+    { path: 'room/:roomId/deactivated', element: <RoomDeactivatedPage /> },
     { path: 'room/:roomId', element: <RoomPage /> },
     { path: 'room/:roomId/admin', element: <RoomAdminPage /> },
     { path: 'room/:roomId/monthly-report', element: <MonthlyReportPage /> },
