@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithCustomToken, signInWithEmailAndPassword } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { auth, db, functions } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 
 // Room name is the account ID. Keep it predictable for both create and login.
 const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
@@ -52,6 +51,10 @@ export default function AuthPage() {
       setError('Room Name 3–40 characters ka rakhein. Sirf letters, numbers, space, - aur _ use karein.');
       return;
     }
+    if (mode === 'login' && cleanName.toLowerCase() === 'masteradmin') {
+      navigate('/master-admin', { replace: true });
+      return;
+    }
     if (password.length < 6) {
       setError('Password kam se kam 6 characters ka hona chahiye.');
       return;
@@ -64,15 +67,6 @@ export default function AuthPage() {
     setBusy(true);
     let authAccountCreated = false;
     try {
-      if (mode === 'login' && cleanName.toLowerCase() === 'masteradmin') {
-        const loginMaster = httpsCallable(functions, 'masterAdminLogin');
-        const result = await loginMaster({ username: cleanName, password });
-        const customToken = (result.data as { customToken: string }).customToken;
-        await signInWithCustomToken(auth, customToken);
-        navigate('/master-admin', { replace: true });
-        return;
-      }
-
       if (mode === 'login') {
         const credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
@@ -152,7 +146,7 @@ export default function AuthPage() {
       <label className="mb-1 block text-sm font-semibold">Room Name</label>
       <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Room Number 62" required />
       <label className="mb-1 block text-sm font-semibold">Password</label>
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="At least 6 characters" required />
+      <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder={mode === 'login' && roomName.trim().toLowerCase() === 'masteradmin' ? 'Not needed here — GitHub secures Master Admin' : 'At least 6 characters'} required={!(mode === 'login' && roomName.trim().toLowerCase() === 'masteradmin')} />
       {mode === 'create' && <>
         <label className="mb-1 block text-sm font-semibold">Separate 4-digit Admin PIN</label>
         <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
