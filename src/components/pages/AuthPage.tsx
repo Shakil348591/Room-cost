@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -14,12 +14,29 @@ const hashPin = async (pin: string) => {
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'create'>('login');
+  const [checkingSession, setCheckingSession] = useState(true);
   const [roomName, setRoomName] = useState('');
   const [password, setPassword] = useState('');
   const [adminPin, setAdminPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+
+  // Firebase Web Auth uses browser-local persistence by default. Restore the
+  // signed-in Room on page reload/reopen instead of showing the Login screen.
+  useEffect(() => onAuthStateChanged(auth, async (user) => {
+    if (!user) { setCheckingSession(false); return; }
+    try {
+      const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
+      if (profile.exists()) {
+        navigate(`/room/${profile.data().roomId}`, { replace: true });
+        return;
+      }
+    } catch (err) {
+      console.error('[Room Cost] Could not restore saved session', err);
+    }
+    setCheckingSession(false);
+  }), [navigate]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -99,6 +116,8 @@ export default function AuthPage() {
       setBusy(false);
     }
   };
+
+  if (checkingSession) return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 text-slate-700"><p className="rounded-2xl bg-white px-6 py-4 shadow">Restoring your saved Room…</p></main>;
 
   return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 py-10 text-slate-800">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white/85 p-7 shadow-xl backdrop-blur-xl">
