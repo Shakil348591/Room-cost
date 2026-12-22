@@ -22,6 +22,7 @@ export default function AuthPage() {
   const [adminPin, setAdminPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [roomDeactivated, setRoomDeactivated] = useState(false);
   const navigate = useNavigate();
 
   // Firebase Web Auth uses browser-local persistence by default. Restore the
@@ -38,7 +39,7 @@ export default function AuthPage() {
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
         if (room.exists() && (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
-          setError('Your space was deactivated by admin.');
+          setRoomDeactivated(true);
           setCheckingSession(false);
           return;
         }
@@ -56,6 +57,7 @@ export default function AuthPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    setRoomDeactivated(false);
     const cleanName = roomName.trim().replace(/\s+/g, ' ');
     if (mode === 'login' && cleanName.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()) {
       if (!password) { setError('Master Admin password डालें।'); return; }
@@ -97,7 +99,7 @@ export default function AuthPage() {
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
         if (!room.exists() || (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
-          setError('Your space was deactivated by admin.');
+          setRoomDeactivated(true);
           return;
         }
         navigate(`/room/${profile.data().roomId}`, { replace: true });
@@ -162,19 +164,39 @@ export default function AuthPage() {
 
   if (checkingSession) return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 text-slate-700"><p className="rounded-2xl bg-white px-6 py-4 shadow">Restoring your saved Room…</p></main>;
 
+  if (roomDeactivated) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="deactivated-title" className="w-full max-w-md overflow-hidden rounded-3xl border border-red-200/20 bg-white text-center text-slate-800 shadow-2xl">
+      <div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white">
+        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl shadow-inner">!</div>
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Access restricted</p>
+        <h1 id="deactivated-title" className="mt-2 text-2xl font-extrabold">Room Deactivated</h1>
+      </div>
+      <div className="px-6 py-7">
+        <div className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-5">
+          <p className="text-lg font-bold leading-relaxed text-red-800">Your room is deactivated for security reason.</p>
+          <p className="mt-2 text-sm text-red-700">Please contact developer.</p>
+        </div>
+        <a href="tel:+917086363614" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-700 active:scale-[0.98]">
+          <span aria-hidden="true">☎</span> Click to contact developer
+        </a>
+        <p className="mt-4 text-xs text-slate-400">Room access is currently unavailable.</p>
+      </div>
+    </section>
+  </main>;
+
   return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 py-10 text-slate-800">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white/85 p-7 shadow-xl backdrop-blur-xl">
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🏠</div>
         <h1 className="text-2xl font-bold">Room Cost</h1>
-        <p className="mt-1 text-sm text-slate-500">Room Name se login karein ya Master Admin email se Admin Panel kholein</p>
+        <p className="mt-1 text-sm text-slate-500">Apne room mein login karein ya naya room banayein</p>
       </div>
       <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
         <button type="button" onClick={() => { setMode('login'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'login' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Login</button>
         <button type="button" onClick={() => { setMode('create'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'create' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Create Room</button>
       </div>
-      <label className="mb-1 block text-sm font-semibold">{mode === 'login' ? 'Room Name / Master Admin Email' : 'Room Name'}</label>
-      <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder={mode === 'login' ? 'Room Number 62 या Master Admin email' : 'Room Number 62'} required />
+      <label className="mb-1 block text-sm font-semibold">Room Name</label>
+      <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Enter Room Name" required />
       <label className="mb-1 block text-sm font-semibold">Password</label>
       <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Password" required />
       {mode === 'create' && <>
