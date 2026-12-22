@@ -1,0 +1,54 @@
+name: Master Admin - Room Manager
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "List Rooms or permanently delete one Room"
+        required: true
+        type: choice
+        options:
+          - list
+          - delete
+      room_id:
+        description: "Room ID (only for delete; copy from List output)"
+        required: false
+        type: string
+      confirm_room_name:
+        description: "Type the exact Room name (only for delete)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-admin-room-manager
+  cancel-in-progress: false
+
+jobs:
+  manage-room:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Firebase Admin SDK
+        working-directory: functions
+        run: npm install --omit=dev
+
+      - name: List or delete selected Room
+        working-directory: functions
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          ROOM_ACTION: ${{ inputs.action }}
+          ROOM_ID: ${{ inputs.room_id }}
+          CONFIRM_ROOM_NAME: ${{ inputs.confirm_room_name }}
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
+        run: node scripts/master-admin.mjs
