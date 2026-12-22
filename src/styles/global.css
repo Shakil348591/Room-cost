@@ -60,8 +60,8 @@
     inset: 1px;
     border: 1px solid rgba(255,255,255,.9);
     border-radius: 21px;
-    background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(205,231,250,.72));
-    box-shadow: 0 3px 13px rgba(106,157,197,.18), inset 0 1px 0 rgba(255,255,255,.98);
+    background: linear-gradient(145deg, rgba(220,241,255,.96), rgba(181,220,248,.88));
+    box-shadow: 0 3px 14px rgba(75,145,195,.24), inset 0 1px 0 rgba(255,255,255,.98);
     overflow: hidden;
   }
   .premium-nav-active-bg::after {
