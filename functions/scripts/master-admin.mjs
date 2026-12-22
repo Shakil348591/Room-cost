@@ -37,7 +37,7 @@ if (action === "list") {
   process.exit(0);
 }
 
-if (action !== "deactivate") throw new Error("Choose action list or deactivate.");
+if (action !== "deactivate" && action !== "activate") throw new Error("Choose action list, deactivate, or activate.");
 if (!roomId || !confirmationName) throw new Error("Room ID and exact Room name confirmation are required.");
 
 const roomRef = db.collection("rooms").doc(roomId);
@@ -46,24 +46,22 @@ if (!roomSnap.exists) throw new Error("Room not found. No data was changed.");
 const room = roomSnap.data();
 const roomName = String(room.name || "Unnamed Room");
 if (roomName !== confirmationName) throw new Error("Room name confirmation does not match. No data was changed.");
-if (room.status === "deleted") throw new Error("This Room is already deactivated. No data was changed.");
-
-// Soft-delete only: keep the Room document, all nested Firestore data,
-// Authentication accounts, profiles, secrets, and Storage files untouched.
-await roomRef.update({
-  status: "deleted",
-  deactivatedAt: new Date(),
-});
+if (action === "deactivate") {
+  if (room.status === "deleted") throw new Error("This Room is already deactivated. No data was changed.");
+  await roomRef.update({ status: "deleted", deactivatedAt: new Date() });
+} else {
+  if (room.status !== "deleted") throw new Error("This Room is already active. No data was changed.");
+  await roomRef.update({ status: "active", reactivatedAt: new Date() });
+}
 
 const summary = [
-  "## Room deactivated",
+  action === "deactivate" ? "## Room deactivated" : "## Room activated",
   "",
-  "- Login is blocked and the app will show: **Your page was deleted.**",
-  "- Firebase Authentication accounts were kept.",
-  "- Room profiles, Admin PIN data, members, expenses, transactions, and Storage files were kept.",
-  "- No Firestore data was deleted.",
+  action === "deactivate" ? "- Login is blocked and the app will show: **Your page was deleted.**" : "- Login and access to this Room are restored.",
+  "- Firebase Authentication accounts and all Room data were kept.",
+  "- No Firestore data, members, expenses, transactions, profiles, or Storage files were deleted.",
   "",
-  "Only the selected Room was deactivated.",
+  "Only the selected Room status was changed.",
 ];
 await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n"));
 console.log("Selected Room deactivated. No Room data or accounts were deleted.");
