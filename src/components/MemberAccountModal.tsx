@@ -16,7 +16,7 @@ export default function MemberAccountModal({roomId,member,expenses,transactions,
  const history=useMemo(()=>{
   if(!member)return [];
   const name=(member.username||member.name||'').trim().toLowerCase();
-  const costItems=expenses.filter(x=>(x.paidByName||'').trim().toLowerCase()===name).map(x=>({id:'cost-'+x.id,label:x.title||x.reason||'Cost payment',amount:Number(x.amount||0),date:x.createdAt,kind:'Cost paid'}));
+  const costItems=expenses.filter(x=>(x.paidByName||'').trim().toLowerCase()===name&&!transactions.some(t=>t.type==='cost-payment'&&t.memberId===member.id&&(t.expenseId===x.id||(!t.expenseId&&Number(t.amount||0)===Number(x.amount||0)&&(t.expenseTitle||t.notes||'')===(x.title||x.reason||''))))).map(x=>({id:'cost-'+x.id,label:x.title||x.reason||'Cost payment',amount:Number(x.amount||0),date:x.createdAt,kind:'Cost paid'}));
   const paymentItems=transactions.filter(x=>x.memberId===member.id).map(x=>({id:'tx-'+x.id,label:x.notes|| (x.type==='cost-payment'?'Cost payment':'Added to Bazar Money'),amount:Number(x.amount||0),date:x.createdAt,kind:x.type==='cost-payment'?'Cost paid':'Money added'}));
   return [...costItems,...paymentItems].sort((a,b)=>{const at=a.date?.seconds||0,bt=b.date?.seconds||0;return bt-at});
  },[member,expenses,transactions]);
