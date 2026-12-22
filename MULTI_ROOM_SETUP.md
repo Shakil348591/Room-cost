@@ -1,14 +1,14 @@
-# Multi-Room Firebase setup
+# Room Cost Firebase setup
 
-The `multi-room-rebuild` branch contains the new multi-room app. It is intentionally build-tested without publishing to the existing GitHub Pages site. Only pushes to `main` deploy the site.
+The app has two entry options: **Login** and **Create Room**. The Room Name is the account name; there is no separate username or Join Room / invite-code flow.
 
 ## Firebase console setup required
 
-1. In Firebase Console, open project `room-602-ration`.
-2. Authentication → Sign-in method → enable **Email/Password**.
-3. Firestore Database must be created in production mode.
-4. Storage must be enabled for the project.
-5. Deploy the repository security rules from the project root with Firebase CLI:
+1. Open Firebase Console and select project `room-602-ration`.
+2. Go to **Authentication → Sign-in method** and enable **Email/Password**.
+3. Make sure **Firestore Database** is created and active.
+4. Enable **Storage** if the app's QR image upload is to be used.
+5. Publish the repository's Firestore and Storage rules from the project root:
    ```sh
    npm install -g firebase-tools
    firebase login
@@ -16,15 +16,19 @@ The `multi-room-rebuild` branch contains the new multi-room app. It is intention
    firebase deploy --only firestore:rules,storage
    ```
 
-## How room membership works
+## How access works
 
-- Create Room makes a new room and a separate four-digit Admin PIN.
-- Join Room creates a separate user account and joins through the room invite code.
-- The room owner can copy the invite code from More → Admin Panel.
-- Expenses, room settings, members and the payment QR use Firestore listeners so connected devices receive updates.
+- **Create Room**: enter a unique Room Name, a login password, and a separate four-digit Admin PIN.
+- **Login**: enter the same Room Name and login password.
+- Room expenses and settings are stored under that room's unique Firebase room ID.
 
-## Important security note
+## If Create Room shows a red Firebase error
 
-The current Admin PIN verifier compares a stored SHA-256 hash in the signed-in owner's browser. This is a prototype gate, not a hardened second-factor system: production use should move PIN verification and PIN changes into an authenticated Firebase callable Cloud Function, with rate limiting and server-side secret storage. Do not reuse a sensitive PIN.
+- `auth/operation-not-allowed`: enable Email/Password in Firebase Authentication.
+- `permission-denied` / `Missing or insufficient permissions`: publish `firestore.rules` using the Firebase CLI commands above.
+- `auth/email-already-in-use`: that Room Name is already registered; use Login with its password.
+- Confirm the browser is online and that Firestore Database has been created in the same Firebase project.
 
-The app also requires Firebase Email/Password authentication and the Firestore/Storage rules above to be enabled before real users can register, join rooms, upload QR images or sync data.
+## Security note
+
+The current Admin PIN check is a prototype client-side hash comparison. Before treating it as a hardened admin security boundary, move PIN verification and changes to an authenticated Firebase callable Cloud Function with rate limiting and server-side secret storage. Do not reuse a sensitive PIN.
