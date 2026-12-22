@@ -1,36 +1,82 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
+import { collection, getDocs, orderBy, query, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 
-const workflowUrl = 'https://github.com/Shakil348591/Room-cost/actions/workflows/master-admin.yml';
-const setupUrl = 'https://github.com/Shakil348591/Room-cost/blob/main/MASTER_ADMIN_SETUP.md';
+// Replace this with the UID of the dedicated Master Admin Firebase Authentication user.
+const MASTER_ADMIN_UID = 'REPLACE_WITH_MASTER_ADMIN_UID';
+
+type Room = { id: string; name: string; status?: string };
 
 export default function MasterAdminPage() {
-  return <main className="min-h-screen bg-blue-100 px-4 py-8 text-slate-800">
-    <div className="mx-auto max-w-2xl">
-      <header className="mb-6 rounded-2xl bg-white p-5 shadow">
-        <p className="text-xs font-bold uppercase tracking-widest text-blue-600">Free secure access</p>
-        <h1 className="mt-1 text-2xl font-bold">Master Admin</h1>
-        <p className="mt-2 text-sm text-slate-600">Firebase Cloud Functions के बिना Room को deactivate या activate करने का काम GitHub Actions से होगा। यह public repository है, इसलिए Room के नाम और ID Actions logs में नहीं दिखाए जाएँगे।</p>
-      </header>
+  const [user, setUser] = useState<User | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyRoom, setBusyRoom] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-      <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-        <div>
-          <h2 className="font-bold">पहली बार सेटअप</h2>
-          <p className="mt-1 text-sm text-slate-600">पहले GitHub Repository में FIREBASE_SERVICE_ACCOUNT_JSON Secret जोड़ना जरूरी है। Secret के बिना कोई Firebase डेटा नहीं पढ़ा या बदला जाएगा।</p>
-          <a href={setupUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-blue-700 underline">Free setup instructions खोलें</a>
-        </div>
-        <div className="border-t pt-4">
-          <h2 className="font-bold">Room Manager चलाएँ</h2>
-          <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-slate-600">
-            <li>GitHub Actions खोलकर <b>Master Admin - Room Manager</b> चुनें।</li>
-            <li>पहले <b>list</b> चलाकर Firebase connection और Room count जाँचें।</li>
-            <li>Firebase Console → Firestore Database → rooms में जाकर चुने हुए Room का document ID और exact name निजी तौर पर कॉपी करें। फिर workflow में <b>deactivate</b> या <b>activate</b> चुनकर दोनों भरें।</li>
-            <li>Deactivate केवल GitHub पर workflow run करने की अनुमति वाले व्यक्ति द्वारा शुरू होगा।</li>
-          </ol>
-          <a href={workflowUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 font-bold text-white shadow hover:bg-blue-700">Open GitHub Room Manager</a>
-        </div>
-      </section>
+  useEffect(() => onAuthStateChanged(auth, (current) => {
+    setUser(current);
+    setLoading(false);
+  }), []);
 
-      <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">ध्यान दें: Deactivate करने पर Login बंद होगा और “Your page was deleted.” दिखेगा। Activate करने पर Login फिर चालू होगा। Firebase में Room का पूरा डेटा और Login account सुरक्षित रहेगा; कोई डेटा delete नहीं होगा।</p>
-    </div>
-  </main>;
+  const isMaster = user?.uid === MASTER_ADMIN_UID;
+
+  const loadRooms = async () => {
+    if (!isMaster) return;
+    setLoading(true); setError('');
+    try {
+      const snap = await getDocs(query(collection(db, 'rooms'), orderBy('createdAt', 'desc')));
+      setRooms(snap.docs.map((item) => ({ id: item.id, name: String(item.data().name || 'Unnamed Room'), status: String(item.data().status || 'active') })));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Rooms की list नहीं खुल पाई। Firestore Rules जाँचें।');
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { if (isMaster) void loadRooms(); }, [isMaster]);
+
+  const login = async (event: React.FormEvent) => {
+    event.preventDefault(); setError('');
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (credential.user.uid !== MASTER_ADMIN_UID) {
+        await signOut(auth);
+        setError('यह अकाउंट Master Admin नहीं है।');
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Login नहीं हो पाया।'); }
+  };
+
+  const setRoomStatus = async (room: Room, activate: boolean) => {
+    setBusyRoom(room.id); setError(''); setNotice('');
+    try {
+      await updateDoc(doc(db, 'rooms', room.id), activate
+        ? { status: 'active', reactivatedAt: serverTimestamp() }
+        : { status: 'deactivated', deactivatedAt: serverTimestamp() });
+      setRooms((current) => current.map((item) => item.id === room.id ? { ...item, status: activate ? 'active' : 'deactivated' } : item));
+      setNotice(activate ? room.name + ' activated.' : room.name + ' deactivated.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Status बदल नहीं पाया। Firestore Rules जाँचें।'); }
+    finally { setBusyRoom(''); }
+  };
+
+  if (loading && !user) return <main className="min-h-screen bg-blue-100 p-6 text-center">Loading…</main>;
+
+  return <main className="min-h-screen bg-blue-100 px-4 py-8 text-slate-800"><div className="mx-auto max-w-2xl">
+    <header className="mb-5 rounded-2xl bg-white p-5 shadow"><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Room control</p><h1 className="mt-1 text-2xl font-bold">Master Admin</h1><p className="mt-2 text-sm text-slate-600">सभी बनाए गए Rooms की सूची</p></header>
+    {!isMaster ? <form onSubmit={login} className="space-y-3 rounded-2xl bg-white p-5 shadow">
+      <h2 className="font-bold">Master Admin Login</h2>
+      <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Master Admin email" autoComplete="username" required className="w-full rounded-xl border border-slate-200 p-3"/>
+      <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" autoComplete="current-password" required className="w-full rounded-xl border border-slate-200 p-3"/>
+      <button className="w-full rounded-xl bg-blue-600 p-3 font-bold text-white">Login</button>
+      <p className="text-xs text-slate-500">यहाँ केवल अलग से बनाया गया Master Admin Firebase अकाउंट इस्तेमाल करें।</p>
+    </form> : <section className="rounded-2xl bg-white p-5 shadow">
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">Created Rooms ({rooms.length})</h2><button onClick={()=>void loadRooms()} className="rounded-lg border px-3 py-2 text-sm font-semibold">Refresh</button></div>
+      {loading ? <p className="py-5 text-center text-slate-500">Rooms लोड हो रहे हैं…</p> : rooms.length === 0 ? <p className="py-5 text-center text-slate-500">अभी कोई Room नहीं मिला।</p> : <div className="space-y-3">{rooms.map(room=><div key={room.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="min-w-0"><p className="truncate font-semibold">{room.name}</p><p className="text-xs text-slate-500">{room.status === 'deactivated' ? 'Deactivated' : 'Active'}</p></div><button disabled={busyRoom===room.id} onClick={()=>void setRoomStatus(room,room.status==='deactivated')} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-bold text-white disabled:opacity-50 ${room.status==='deactivated'?'bg-emerald-600':'bg-rose-600'}`}>{busyRoom===room.id?'Please wait…':room.status==='deactivated'?'Activate':'Deactivate'}</button></div>)}</div>}
+      <button onClick={()=>void signOut(auth)} className="mt-5 text-sm font-semibold text-slate-500 underline">Logout</button>
+    </section>}
+    {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
+  </div></main>;
 }
