@@ -7,8 +7,8 @@ export default function BottomNavigation(){
  const location=useLocation();const navigate=useNavigate();const {roomId=''}=useParams();const isReport=location.pathname.endsWith('/monthly-report');const [active,setActive]=useState<NavItem>(isReport?'monthly':'home');
  if(!location.pathname.startsWith('/room/')||location.pathname.endsWith('/admin'))return null;
  const closeMore=()=>window.dispatchEvent(new Event('room-cost:close-more'));
- const openAdd=()=>{closeMore();setActive('add');if(isReport){navigate('/room/'+roomId);window.setTimeout(()=>window.dispatchEvent(new Event('room-cost:open-add')),180)}else window.dispatchEvent(new Event('room-cost:open-add'))};
- const openMore=()=>{if(isReport)navigate('/room/'+roomId);window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click()};
+ const openAdd=()=>{closeMore();setActive('add');window.dispatchEvent(new Event('room-cost:open-add'))};
+ const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click()};
  const openMonthly=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('monthly');navigate('/room/'+roomId+'/monthly-report')};
  const goHome=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('home');if(isReport)navigate('/room/'+roomId);else window.scrollTo({top:0,behavior:'smooth'})};
  const cls=(v:NavItem)=>'premium-nav-item'+(active===v?' is-active':'');
