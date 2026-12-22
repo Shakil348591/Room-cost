@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithCustomToken, signInWithEmailAndPassword } from 'firebase/auth';
+import { httpsCallable } from 'firebase/functions';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, functions } from '@/lib/firebase';
 
 // Room name is the account ID. Keep it predictable for both create and login.
 const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
@@ -27,6 +28,11 @@ export default function AuthPage() {
   useEffect(() => onAuthStateChanged(auth, async (user) => {
     if (!user) { setCheckingSession(false); return; }
     try {
+      const token = await user.getIdTokenResult();
+      if (token.claims.masterAdmin === true) {
+        navigate('/master-admin', { replace: true });
+        return;
+      }
       const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
       if (profile.exists()) {
         navigate(`/room/${profile.data().roomId}`, { replace: true });
@@ -58,6 +64,15 @@ export default function AuthPage() {
     setBusy(true);
     let authAccountCreated = false;
     try {
+      if (mode === 'login' && cleanName.toLowerCase() === 'masteradmin') {
+        const loginMaster = httpsCallable(functions, 'masterAdminLogin');
+        const result = await loginMaster({ username: cleanName, password });
+        const customToken = (result.data as { customToken: string }).customToken;
+        await signInWithCustomToken(auth, customToken);
+        navigate('/master-admin', { replace: true });
+        return;
+      }
+
       if (mode === 'login') {
         const credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
@@ -97,6 +112,10 @@ export default function AuthPage() {
         setError('Firebase में Email/Password Login बंद है। Firebase Console → Authentication → Sign-in method में Email/Password चालू करें।');
       } else if (code === 'auth/email-already-in-use') {
         setError('यह Room Name पहले से बना हुआ है। Login विकल्प से इसी Room Name और Password के साथ खोलें।');
+      } else if (code === 'functions/unauthenticated') {
+        setError('Master Admin username या password गलत है।');
+      } else if (code === 'functions/unavailable' || code === 'functions/not-found') {
+        setError('Master Admin Backend अभी Firebase पर प्रकाशित नहीं हुआ है।');
       } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
         setError('Room Name या Password गलत है।');
       } else if (code === 'auth/weak-password') {
