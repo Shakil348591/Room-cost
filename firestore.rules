@@ -33,7 +33,7 @@ service cloud.firestore {
       }
     }
     match /roomAdminSecrets/{roomId} {
-      allow read, write: if roomOwner(roomId);
+      allow read: if roomOwner(roomId);\n      allow create: if signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;\n      allow update, delete: if roomOwner(roomId);
     }
   }
 }
