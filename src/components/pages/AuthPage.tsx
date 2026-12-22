@@ -37,7 +37,7 @@ export default function AuthPage() {
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
         if (room.exists() && room.data().status === 'deleted') {
           await signOut(auth);
-          setError('Your page was deleted.');
+          setError('Your space was deactivated by admin.');
           setCheckingSession(false);
           return;
         }
@@ -83,7 +83,7 @@ export default function AuthPage() {
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
         if (!room.exists() || room.data().status === 'deleted') {
           await signOut(auth);
-          setError('Your page was deleted.');
+          setError('Your space was deactivated by admin.');
           return;
         }
         navigate(`/room/${profile.data().roomId}`, { replace: true });
