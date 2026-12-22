@@ -5,7 +5,7 @@ import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'fireba
 import { auth, db } from '@/lib/firebase';
 
 // Room name is the account ID. Keep it predictable for both create and login.
-const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\\s+/g, '-');
+const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
 const emailForRoom = (name: string) => `room-${roomKeyFor(name)}@roomcost.app`;
 const hashPin = async (pin: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
@@ -24,7 +24,7 @@ export default function AuthPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    const cleanName = roomName.trim().replace(/\\s+/g, ' ');
+    const cleanName = roomName.trim().replace(/\s+/g, ' ');
     if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
       setError('Room Name 3–40 characters ka rakhein. Sirf letters, numbers, space, - aur _ use karein.');
       return;
@@ -33,7 +33,7 @@ export default function AuthPage() {
       setError('Password kam se kam 6 characters ka hona chahiye.');
       return;
     }
-    if (mode === 'create' && !/^\\d{4}$/.test(adminPin)) {
+    if (mode === 'create' && !/^\d{4}$/.test(adminPin)) {
       setError('Admin PIN bilkul 4 digits ka hona chahiye.');
       return;
     }
@@ -121,7 +121,7 @@ export default function AuthPage() {
       <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="At least 6 characters" required />
       {mode === 'create' && <>
         <label className="mb-1 block text-sm font-semibold">Separate 4-digit Admin PIN</label>
-        <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
+        <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
       </>}
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3 font-bold text-white shadow-lg disabled:opacity-60">
