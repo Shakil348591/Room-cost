@@ -40,6 +40,7 @@ export default function AuthPage() {
         const credential = await createUserWithEmailAndPassword(auth, emailFor(cleanName), password);
         if (mode === 'register') {
           const roomId = doc(collection(db, 'rooms')).id;
+          const inviteCode = makeCode();
           const pinHash = await hashPin(adminPin);
           await runTransaction(db, async (tx) => {
             const usernameRef = doc(db, 'usernames', cleanName);
