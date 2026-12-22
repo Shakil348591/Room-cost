@@ -27,21 +27,20 @@ if (credentials.project_id !== "room-602-ration") {
 }
 
 if (action === "list") {
-  const snapshot = await db.collection("rooms").get();
-  // This repository is public: never print Room names or IDs into public Actions logs.
+  const snapshot = await db.collection("rooms").where("status", "!=", "deleted").get();
   const lines = [
     "## Firebase connection check",
     "",
-    `Connected successfully. Total Rooms: **${snapshot.size}**.`,
+    `Connected successfully. Active Rooms: **${snapshot.size}**.`,
     "",
     "Room names and IDs are intentionally not printed because this repository is public. Copy the selected Room document ID and its exact name privately from Firebase Console → Firestore Database → rooms.",
   ];
   await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n"));
-  console.log(`Connection checked. ${snapshot.size} Room(s) found; no Room details or data were changed.`);
+  console.log(`Connection checked. ${snapshot.size} active Room(s) found; no Room data was changed.`);
   process.exit(0);
 }
 
-if (action !== "delete") throw new Error("Choose action list or delete.");
+if (action !== "deactivate") throw new Error("Choose action list or deactivate.");
 if (!roomId || !confirmationName) throw new Error("Room ID and exact Room name confirmation are required.");
 
 const roomRef = db.collection("rooms").doc(roomId);
@@ -50,59 +49,24 @@ if (!roomSnap.exists) throw new Error("Room not found. No data was changed.");
 const room = roomSnap.data();
 const roomName = String(room.name || "Unnamed Room");
 if (roomName !== confirmationName) throw new Error("Room name confirmation does not match. No data was changed.");
+if (room.status === "deleted") throw new Error("This Room is already deactivated. No data was changed.");
 
-// Only delete accounts whose unique roomProfiles record proves they belong to this Room.
-const profiles = await db.collection("roomProfiles").where("roomId", "==", roomId).get();
-const provenUids = new Set(profiles.docs.map((profile) => profile.id));
-let deletedAccounts = 0;
-for (const uid of provenUids) {
-  if (uid === "room-cost-master-admin") continue;
-  try {
-    await auth.deleteUser(uid);
-    deletedAccounts += 1;
-  } catch (error) {
-    if (error.code !== "auth/user-not-found") throw error;
-  }
-}
-
-// Delete only files under this Room's Storage prefix.
-await bucket.deleteFiles({ prefix: `rooms/${roomId}/` });
-
-// Remove root-level documents tied to this Room.
-const invites = await db.collection("roomInvites").where("roomId", "==", roomId).get();
-const usernames = [];
-const uids = [...provenUids];
-for (let index = 0; index < uids.length; index += 30) {
-  const group = uids.slice(index, index + 30);
-  if (group.length === 0) continue;
-  const matches = await db.collection("usernames").where("uid", "in", group).get();
-  usernames.push(...matches.docs);
-}
-const refsToDelete = [
-  ...profiles.docs.map((item) => item.ref),
-  ...invites.docs.map((item) => item.ref),
-  ...usernames.map((item) => item.ref),
-  db.collection("roomAdminSecrets").doc(roomId),
-];
-for (let index = 0; index < refsToDelete.length; index += 400) {
-  const batch = db.batch();
-  for (const ref of refsToDelete.slice(index, index + 400)) batch.delete(ref);
-  await batch.commit();
-}
-
-// recursiveDelete removes the Room and all nested collections, including future subcollections.
-await db.recursiveDelete(roomRef);
+// Soft-delete only: keep the Room document, all nested Firestore data,
+// Authentication accounts, profiles, secrets, and Storage files untouched.
+await roomRef.update({
+  status: "deleted",
+  deactivatedAt: new Date(),
+});
 
 const summary = [
-  "## Room permanently deleted",
+  "## Room deactivated",
   "",
-  `- **Authentication accounts deleted:** ${deletedAccounts}`,
-  `- **Room profiles deleted:** ${profiles.size}`,
-  `- **Invites deleted:** ${invites.size}`,
-  "- **Storage files:** Room-only folder removed",
-  "- **Nested Firestore data:** recursively removed",
+  "- Login is blocked and the app will show: **Your page was deleted.**",
+  "- Firebase Authentication accounts were kept.",
+  "- Room profiles, Admin PIN data, members, expenses, transactions, and Storage files were kept.",
+  "- No Firestore data was deleted.",
   "",
-  "No other Room was targeted.",
+  "Only the selected Room was deactivated.",
 ];
 await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n"));
-console.log("Selected Room deletion completed. Room name and ID were not printed.");
+console.log("Selected Room deactivated. No Room data or accounts were deleted.");
