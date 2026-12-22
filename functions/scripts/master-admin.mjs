@@ -75,16 +75,26 @@ for (const uid of provenUids) {
 await bucket.deleteFiles({ prefix: `rooms/${roomId}/` });
 
 // Remove root-level documents tied to this Room.
-const [invites, usernames] = await Promise.all([
-  db.collection("roomInvites").where("roomId", "==", roomId).get(),
-  db.collection("usernames").where("uid", "in", [...provenUids].slice(0, 30)).get().catch(() => ({ docs: [] })),
-]);
-const batch = db.batch();
-for (const profile of profiles.docs) batch.delete(profile.ref);
-for (const invite of invites.docs) batch.delete(invite.ref);
-for (const username of usernames.docs) batch.delete(username.ref);
-batch.delete(db.collection("roomAdminSecrets").doc(roomId));
-await batch.commit();
+const invites = await db.collection("roomInvites").where("roomId", "==", roomId).get();
+const usernames = [];
+const uids = [...provenUids];
+for (let index = 0; index < uids.length; index += 30) {
+  const group = uids.slice(index, index + 30);
+  if (group.length === 0) continue;
+  const matches = await db.collection("usernames").where("uid", "in", group).get();
+  usernames.push(...matches.docs);
+}
+const refsToDelete = [
+  ...profiles.docs.map((item) => item.ref),
+  ...invites.docs.map((item) => item.ref),
+  ...usernames.map((item) => item.ref),
+  db.collection("roomAdminSecrets").doc(roomId),
+];
+for (let index = 0; index < refsToDelete.length; index += 400) {
+  const batch = db.batch();
+  for (const ref of refsToDelete.slice(index, index + 400)) batch.delete(ref);
+  await batch.commit();
+}
 
 // recursiveDelete removes the Room and all nested collections, including future subcollections.
 await db.recursiveDelete(roomRef);
