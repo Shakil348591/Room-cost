@@ -17,6 +17,7 @@ export default function BottomNavigation() {
     window.dispatchEvent(new Event('room-cost:open-add'));
   };
   const openMore = () => {
+    window.dispatchEvent(new Event('room-cost:close-add'));
     setActive('more');
     document.querySelector<HTMLButtonElement>('header button[aria-label="Open contact menu"]')?.click();
   };
