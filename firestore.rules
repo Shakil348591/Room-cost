@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function roomMember(roomId) {
+      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+    }
+    function roomOwner(roomId) {
+      return signedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;
+    }
+    match /usernames/{username} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /roomProfiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+    match /rooms/{roomId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid];
+      allow read: if roomMember(roomId);
+      allow update: if roomOwner(roomId);
+      allow delete: if roomOwner(roomId);
+      match /expenses/{expenseId} {
+        allow read: if roomMember(roomId);
+        allow create: if roomMember(roomId) && request.resource.data.amount is number
+          && request.resource.data.amount > 0 && request.resource.data.paidBy == request.auth.uid;
+        allow update, delete: if roomOwner(roomId);
+      }
+    }
+    match /roomAdminSecrets/{roomId} {
+      allow read, write: if roomOwner(roomId);
+    }
+  }
+}
