@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -34,8 +34,17 @@ export default function AuthPage() {
       }
       const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
       if (profile.exists()) {
-        navigate(`/room/${profile.data().roomId}`, { replace: true });
-        return;
+        const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
+        if (room.exists() && room.data().status === 'deleted') {
+          await signOut(auth);
+          setError('Your page was deleted.');
+          setCheckingSession(false);
+          return;
+        }
+        if (room.exists()) {
+          navigate(`/room/${profile.data().roomId}`, { replace: true });
+          return;
+        }
       }
     } catch (err) {
       console.error('[Room Cost] Could not restore saved session', err);
@@ -71,6 +80,12 @@ export default function AuthPage() {
         const credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
         if (!profile.exists()) throw new Error('Is Room Name ka profile nahi mila. Room Name dobara check karein.');
+        const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
+        if (!room.exists() || room.data().status === 'deleted') {
+          await signOut(auth);
+          setError('Your page was deleted.');
+          return;
+        }
         navigate(`/room/${profile.data().roomId}`, { replace: true });
         return;
       }
@@ -87,6 +102,7 @@ export default function AuthPage() {
           ownerUid: credential.user.uid,
           memberUids: [credential.user.uid],
           createdAt: serverTimestamp(),
+          status: 'active',
         });
         tx.set(doc(db, 'roomProfiles', credential.user.uid), {
           roomId,
