@@ -9,7 +9,7 @@ export default function MasterAdminPage() {
       <header className="mb-6 rounded-2xl bg-white p-5 shadow">
         <p className="text-xs font-bold uppercase tracking-widest text-blue-600">Free secure access</p>
         <h1 className="mt-1 text-2xl font-bold">Master Admin</h1>
-        <p className="mt-2 text-sm text-slate-600">Room की सूची देखना और किसी एक Room को हमेशा के लिए हटाना GitHub के सुरक्षित Actions पैनल से होगा। Firebase में कोई Paid Cloud Function इस्तेमाल नहीं होगा।</p>
+        <p className="mt-2 text-sm text-slate-600">Firebase Cloud Functions के बिना Room deletion GitHub Actions से होगा। यह public repository है, इसलिए Room के नाम और ID Actions logs में नहीं दिखाए जाएँगे।</p>
       </header>
 
       <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
@@ -22,8 +22,8 @@ export default function MasterAdminPage() {
           <h2 className="font-bold">Room Manager चलाएँ</h2>
           <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-slate-600">
             <li>GitHub Actions खोलकर <b>Master Admin - Room Manager</b> चुनें।</li>
-            <li>पहले <b>list</b> चलाकर Room Name और Room ID देखें।</li>
-            <li>किसी Room को हटाना हो तो दोबारा workflow चलाकर <b>delete</b> चुनें, Room ID और उसका exact नाम लिखें।</li>
+            <li>पहले <b>list</b> चलाकर Firebase connection और Room count जाँचें।</li>
+            <li>Firebase Console → Firestore Database → rooms में जाकर चुने हुए Room का document ID और exact name निजी तौर पर कॉपी करें। फिर workflow में <b>delete</b> चुनकर दोनों भरें।</li>
             <li>Delete केवल GitHub पर workflow run करने की अनुमति वाले व्यक्ति द्वारा शुरू होगा।</li>
           </ol>
           <a href={workflowUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 font-bold text-white shadow hover:bg-blue-700">Open GitHub Room Manager</a>
