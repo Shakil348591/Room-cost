@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -39,7 +39,7 @@ export default function AuthPage() {
     }
 
     setBusy(true);
-    let newUser: typeof auth.currentUser = null;
+    let authAccountCreated = false;
     try {
       if (mode === 'login') {
         const credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
@@ -50,7 +50,7 @@ export default function AuthPage() {
       }
 
       const credential = await createUserWithEmailAndPassword(auth, emailForRoom(cleanName), password);
-      newUser = credential.user;
+      authAccountCreated = true;
       const roomId = doc(collection(db, 'rooms')).id;
       const pinHash = await hashPin(adminPin);
 
@@ -79,9 +79,7 @@ export default function AuthPage() {
 
       navigate(`/room/${roomId}`, { replace: true });
     } catch (err) {
-      if (newUser) {
-        try { await deleteUser(newUser); } catch { /* Account cleanup may require a fresh sign-in. */ }
-      }
+      console.error('[Room Cost] Room creation failed', err);
       const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
       const message = err instanceof Error ? err.message : '';
       if (code === 'auth/operation-not-allowed') {
@@ -94,10 +92,14 @@ export default function AuthPage() {
         setError('Password कम से कम 6 characters का रखें।');
       } else if (code === 'permission-denied' || message.toLowerCase().includes('insufficient permissions')) {
         setError('Firebase Firestore Permission Denied: Firebase Console में firestore.rules प्रकाशित (Publish) करें।');
+      } else if (code === 'auth/configuration-not-found') {
+        setError(`Firebase Auth configuration अभी भी request पर उपलब्ध नहीं है (${code})। Project: ${auth.app.options.projectId || 'unknown'}। Firebase Console में Authentication provider enabled होने के बावजूद यह error आ रहा है। अब कोई नया room बार-बार न बनाएँ; यह error details support के लिए सुरक्षित रखें।`);
       } else if (code.startsWith('auth/')) {
-        setError(`Firebase Login Error (${code}). Firebase Authentication की Email/Password setting जाँचें।`);
+        setError(`Firebase Authentication Error (${code}): ${message || 'No additional details'}`);
+      } else if (authAccountCreated) {
+        setError(`Firebase account बन गया, लेकिन Room का data Firestore में save नहीं हुआ। ${code ? `(${code}) ` : ''}${message || 'Firestore Rules जाँचें।'} कृपया अभी दोबारा Create Room न करें।`);
       } else {
-        setError(message || 'Room नहीं बन पाया। Firebase Firestore और Rules की setting जाँचें।');
+        setError(`${code ? `(${code}) ` : ''}${message || 'Room नहीं बन पाया। Firebase Firestore और Rules की setting जाँचें।'}`);
       }
     } finally {
       setBusy(false);
