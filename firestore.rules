@@ -15,16 +15,14 @@ service cloud.firestore {
     }
     match /roomProfiles/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid;
-      allow update: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid;
       allow delete: if false;
     }
     match /rooms/{roomId} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid];
       allow read: if roomMember(roomId);
-      allow update: if roomOwner(roomId);
-      allow delete: if roomOwner(roomId);
+      allow update, delete: if roomOwner(roomId);
       match /expenses/{expenseId} {
         allow read: if roomMember(roomId);
         allow create: if roomMember(roomId) && request.resource.data.amount is number
@@ -33,7 +31,9 @@ service cloud.firestore {
       }
     }
     match /roomAdminSecrets/{roomId} {
-      allow read: if roomOwner(roomId);\n      allow create: if signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;\n      allow update, delete: if roomOwner(roomId);
+      allow read: if roomOwner(roomId);
+      allow create: if signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;
+      allow update, delete: if roomOwner(roomId);
     }
   }
 }
