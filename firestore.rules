@@ -43,6 +43,11 @@ service cloud.firestore {
    match /transactions/{transactionId}{
     allow read,create,update,delete: if roomOwner(roomId);
    }
+   match /monthlyReports/{monthId}{
+    allow read: if roomMember(roomId);
+    allow create,update: if roomMember(roomId);
+    allow delete: if false;
+   }
   }
   match /roomAdminSecrets/{roomId}{
    allow read: if roomOwner(roomId);
