@@ -95,6 +95,8 @@
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
   .premium-more-panel {
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     background: rgba(248,252,255,.82) !important;
     -webkit-backdrop-filter: blur(30px) saturate(1.6);
     backdrop-filter: blur(30px) saturate(1.6);
