@@ -18,8 +18,8 @@ This replaces the paid Firebase Cloud Functions approach. It uses a manually sta
 1. Open the repository's **Actions** tab.
 2. Select **Master Admin - Room Manager**.
 3. Press **Run workflow** and choose `list`, then run it. Open the completed run and read its summary to verify the Firebase connection and Room count. Because this repository is public, Room names and IDs are intentionally not printed in Actions logs. Open Firebase Console → Firestore Database → rooms privately to copy the selected Room document ID and exact Room name. Listing does not change Firebase data.
-4. To deactivate a Room, run the same workflow again, choose `deactivate`, enter the exact Room ID and exact Room name, then run it. This changes only the Room document status to `deleted`.
-5. Review the run summary. The Room login is blocked and the app displays “Your page was deleted.”
+4. To deactivate a Room, choose `deactivate`; to restore it, choose `activate`. For either action, enter the exact Room ID and exact Room name. Only the Room status changes.
+5. Review the run summary. Deactivate blocks login and shows “Your page was deleted.” Activate restores login.
 
 ## Public repository privacy
 
@@ -27,9 +27,9 @@ This repository is public. The workflow intentionally does not print Room names 
 
 ## What happens to the selected Room
 
-Only the selected `rooms/{roomId}` document receives `status: "deleted"` and a deactivation timestamp. Its members, expenses, transactions, nested Firestore data, `roomAdminSecrets`, `roomProfiles`, usernames, invites, Firebase Authentication accounts, and Storage files are all retained. The login page checks this status after authentication and signs the user out with the message “Your page was deleted.” Firestore rules also block access to the deactivated Room data.
+Only the selected `rooms/{roomId}` document status changes between `active` and `deleted`, with a timestamp. Its members, expenses, transactions, nested Firestore data, `roomAdminSecrets`, `roomProfiles`, usernames, invites, Firebase Authentication accounts, and Storage files are all retained. The login page checks this status after authentication and signs the user out with the message “Your page was deleted.” Firestore rules also block access to the deactivated Room data.
 
-The script refuses to deactivate if the Room ID is missing or the exact Room name does not match. It never prints or reads Room passwords or Admin PIN values.
+The script refuses to change status if the Room ID is missing or the exact Room name does not match. It never prints or reads Room passwords or Admin PIN values.
 
 ## Important free-tier and security notes
 
