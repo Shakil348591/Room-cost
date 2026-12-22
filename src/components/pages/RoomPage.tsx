@@ -14,7 +14,7 @@ export default function RoomPage(){
  const {roomId=''}=useParams();const navigate=useNavigate();
  const [room,setRoom]=useState<any>(null);const [expenses,setExpenses]=useState<Expense[]>([]);const [members,setMembers]=useState<Member[]>([]);const [user,setUser]=useState<any>(null);const [selectedMember,setSelectedMember]=useState<Member|null>(null);const [selectedExpense,setSelectedExpense]=useState<Expense|null>(null);const [memberTransactions,setMemberTransactions]=useState<any[]>([]);
  const [title,setTitle]=useState('');const [amount,setAmount]=useState('');const [payerId,setPayerId]=useState('bazar-money');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [costAdded,setCostAdded]=useState(false);const [isModalOpen,setIsModalOpen]=useState(false);
- useEffect(()=>onAuthStateChanged(auth,u=>{setUser(u);if(!u)navigate('/',{replace:true})}),[navigate]);
+ useEffect(()=>onAuthStateChanged(auth,u=>setUser(u)),[]);
  useEffect(()=>{if(!roomId)return;return onSnapshot(doc(db,'rooms',roomId),s=>{if(s.exists())setRoom(s.data());else navigate('/',{replace:true})})},[roomId,navigate]);
  useEffect(()=>{if(!roomId)return;return onSnapshot(query(collection(db,'rooms',roomId,'expenses'),orderBy('createdAt','desc')),s=>setExpenses(s.docs.map(d=>({id:d.id,...d.data()} as Expense))))},[roomId]);
  useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'members'),s=>setMembers(s.docs.map(d=>({id:d.id,...d.data()} as Member))))},[roomId]);
