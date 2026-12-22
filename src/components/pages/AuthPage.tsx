@@ -7,6 +7,8 @@ import { auth, db } from '@/lib/firebase';
 // Room name is the account ID. Keep it predictable for both create and login.
 const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
 const emailForRoom = (name: string) => `room-${roomKeyFor(name)}@roomcost.app`;
+const MASTER_ADMIN_EMAIL = 'shakilofficial348@gmail.com';
+const MASTER_ADMIN_UID = 'R7j9ckqQnYNQWFJI4ZvxOLGiQio2';
 const hashPin = async (pin: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -27,8 +29,7 @@ export default function AuthPage() {
   useEffect(() => onAuthStateChanged(auth, async (user) => {
     if (!user) { setCheckingSession(false); return; }
     try {
-      const token = await user.getIdTokenResult();
-      if (token.claims.masterAdmin === true) {
+      if (user.uid === MASTER_ADMIN_UID) {
         navigate('/master-admin', { replace: true });
         return;
       }
@@ -56,12 +57,25 @@ export default function AuthPage() {
     event.preventDefault();
     setError('');
     const cleanName = roomName.trim().replace(/\s+/g, ' ');
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
-      setError('Room Name 3–40 characters ka rakhein. Sirf letters, numbers, space, - aur _ use karein.');
+    if (mode === 'login' && cleanName.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()) {
+      if (!password) { setError('Master Admin password डालें।'); return; }
+      setBusy(true);
+      try {
+        const credential = await signInWithEmailAndPassword(auth, MASTER_ADMIN_EMAIL, password);
+        if (credential.user.uid !== MASTER_ADMIN_UID) {
+          await signOut(auth);
+          setError('यह अकाउंट Master Admin नहीं है।');
+          return;
+        }
+        navigate('/master-admin', { replace: true });
+      } catch (err) {
+        const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
+        setError(code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' ? 'Master Admin email या password गलत है।' : (err instanceof Error ? err.message : 'Master Admin Login नहीं हो पाया।'));
+      } finally { setBusy(false); }
       return;
     }
-    if (mode === 'login' && cleanName.toLowerCase() === 'masteradmin') {
-      navigate('/master-admin', { replace: true });
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
+      setError('Room Name 3–40 characters ka rakhein. Sirf letters, numbers, space, - aur _ use karein.');
       return;
     }
     if (password.length < 6) {
@@ -153,16 +167,16 @@ export default function AuthPage() {
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🏠</div>
         <h1 className="text-2xl font-bold">Room Cost</h1>
-        <p className="mt-1 text-sm text-slate-500">Room Name se login karein ya naya room banayein</p>
+        <p className="mt-1 text-sm text-slate-500">Room Name se login karein ya Master Admin email se Admin Panel kholein</p>
       </div>
       <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
         <button type="button" onClick={() => { setMode('login'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'login' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Login</button>
         <button type="button" onClick={() => { setMode('create'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'create' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Create Room</button>
       </div>
-      <label className="mb-1 block text-sm font-semibold">Room Name</label>
-      <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Room Number 62" required />
+      <label className="mb-1 block text-sm font-semibold">{mode === 'login' ? 'Room Name / Master Admin Email' : 'Room Name'}</label>
+      <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder={mode === 'login' ? 'Room Number 62 या Master Admin email' : 'Room Number 62'} required />
       <label className="mb-1 block text-sm font-semibold">Password</label>
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder={mode === 'login' && roomName.trim().toLowerCase() === 'masteradmin' ? 'Not needed here — GitHub secures Master Admin' : 'At least 6 characters'} required={!(mode === 'login' && roomName.trim().toLowerCase() === 'masteradmin')} />
+      <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Password" required />
       {mode === 'create' && <>
         <label className="mb-1 block text-sm font-semibold">Separate 4-digit Admin PIN</label>
         <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
