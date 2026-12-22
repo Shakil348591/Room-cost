@@ -4,18 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "List Rooms or permanently delete one Room"
+        description: "List Rooms or deactivate one Room without deleting its data"
         required: true
         type: choice
         options:
           - list
-          - delete
+          - deactivate
       room_id:
-        description: "Room ID (only for delete; copy from List output)"
+        description: "Room ID (only for deactivate; copy privately from Firebase Console)"
         required: false
         type: string
       confirm_room_name:
-        description: "Type the exact Room name (only for delete)"
+        description: "Type the exact Room name to confirm deactivation"
         required: false
         type: string
 
@@ -43,7 +43,7 @@ jobs:
         working-directory: functions
         run: npm install --omit=dev
 
-      - name: List or delete selected Room
+      - name: List or deactivate selected Room
         working-directory: functions
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
