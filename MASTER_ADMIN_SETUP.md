@@ -18,11 +18,11 @@ This replaces the paid Firebase Cloud Functions approach. It uses a manually sta
 
 1. Open the repository's **Actions** tab.
 2. Select **Master Admin - Room Manager**.
-3. Press **Run workflow** and choose `list`, then run it. Open the completed run and read its summary to see Room names and IDs. Listing does not change Firebase data.
+3. Press **Run workflow** and choose `list`, then run it. Open the completed run and read its summary to verify the Firebase connection and Room count. Because this repository is public, Room names and IDs are intentionally not printed in Actions logs. Open Firebase Console → Firestore Database → rooms privately to copy the selected Room document ID and exact Room name. Listing does not change Firebase data.
 4. To delete a Room, run the same workflow again, choose `delete`, enter the exact Room ID and exact Room name, then run it.
 5. Review the run summary. A delete run is permanent and cannot be undone.
 
-## What is deleted
+## Public repository privacy\n\nThis repository is public. The workflow intentionally does not print Room names or IDs in Actions logs or summaries. Find the selected Room ID and exact name privately in Firebase Console before running a deletion. Workflow inputs may be visible in repository run metadata, so do not use a sensitive Room name as a secret.\n\n## What is deleted
 
 For only the exact selected Room: its nested Firestore data (members, expenses, transactions and future subcollections), its `roomAdminSecrets/{roomId}` document, matching `roomProfiles`, matching invite and username records, files under `rooms/{roomId}/`, and Firebase Authentication accounts whose `roomProfiles` records prove they belong to that Room.
 
