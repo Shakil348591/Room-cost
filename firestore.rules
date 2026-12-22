@@ -1,39 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function roomMember(roomId) {
-      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
-    }
-    function roomOwner(roomId) {
-      return signedIn() && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;
-    }
-    match /usernames/{username} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
-    }
-    match /roomProfiles/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid;
-      allow delete: if false;
-    }
-    match /rooms/{roomId} {
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.memberUids == [request.auth.uid];
-      allow read: if roomMember(roomId);
-      allow update, delete: if roomOwner(roomId);
-      match /expenses/{expenseId} {
-        allow read: if roomMember(roomId);
-        allow create: if roomMember(roomId) && request.resource.data.amount is number
-          && request.resource.data.amount > 0 && request.resource.data.paidBy == request.auth.uid;
-        allow update, delete: if roomOwner(roomId);
-      }
-    }
-    match /roomAdminSecrets/{roomId} {
-      allow read: if roomOwner(roomId);
-      allow create: if signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid;
-      allow update, delete: if roomOwner(roomId);
-    }
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth != null;}
+  function roomData(roomId){return get(/databases/$(database)/documents/rooms/$(roomId)).data;}
+  function roomMember(roomId){return signedIn() && request.auth.uid in roomData(roomId).memberUids;}
+  function roomOwner(roomId){return signedIn() && roomData(roomId).ownerUid == request.auth.uid;}
+  match /usernames/{username}{
+   allow read: if signedIn();
+   allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+   allow update,delete: if false;
   }
+  match /roomProfiles/{uid}{
+   allow read: if signedIn() && (request.auth.uid == uid || resource.data.roomId == get(/databases/$(database)/documents/roomProfiles/$(request.auth.uid)).data.roomId);
+   allow create: if signedIn() && request.auth.uid == uid;
+   allow update: if signedIn() && request.auth.uid == uid;
+   allow delete: if roomOwner(resource.data.roomId);
+  }
+  match /rooms/{roomId}{
+   allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.memberUids == [request.auth.uid];
+   allow get,list: if signedIn() && (roomMember(roomId) || resource.data.inviteCode != null);
+   allow update: if roomOwner(roomId) || (signedIn() && request.auth.uid in request.resource.data.memberUids && !(request.auth.uid in resource.data.memberUids) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) && request.resource.data.memberUids.hasAll(resource.data.memberUids) && request.resource.data.memberUids.size() == resource.data.memberUids.size()+1);
+   allow delete: if roomOwner(roomId);
+   match /members/{uid}{
+    allow read: if roomMember(roomId);
+    allow create: if signedIn() && request.auth.uid == uid && roomMember(roomId);
+    allow update,delete: if roomOwner(roomId);
+   }
+   match /expenses/{expenseId}{
+    allow read: if roomMember(roomId);
+    allow create: if roomMember(roomId) && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.paidBy == request.auth.uid;
+    allow update,delete: if roomOwner(roomId);
+   }
+  }
+  match /roomAdminSecrets/{roomId}{
+   allow read: if roomOwner(roomId);
+   allow create,update,delete: if roomOwner(roomId) || (signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid);
+  }
+ }
 }
