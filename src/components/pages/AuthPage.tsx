@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { arrayUnion, collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 const emailFor = (name: string) => `${name.trim().toLowerCase()}@roomcost.app`;
@@ -46,7 +46,8 @@ export default function AuthPage() {
             const usernameSnap = await tx.get(usernameRef);
             if (usernameSnap.exists()) throw new Error('Ye username pehle se use ho raha hai.');
             tx.set(usernameRef, { uid: credential.user.uid, createdAt: serverTimestamp() });
-            tx.set(doc(db, 'rooms', roomId), { name: roomName.trim(), ownerUid: credential.user.uid, memberUids: [credential.user.uid], inviteCode: makeCode(), createdAt: serverTimestamp() });
+            tx.set(doc(db, 'rooms', roomId), { name: roomName.trim(), ownerUid: credential.user.uid, memberUids: [credential.user.uid], inviteCode, createdAt: serverTimestamp() });
+            tx.set(doc(db, 'roomInvites', inviteCode), { roomId, createdAt: serverTimestamp() });
             tx.set(doc(db, 'roomProfiles', credential.user.uid), { roomId, username: cleanName, role: 'owner', createdAt: serverTimestamp() });
             tx.set(doc(db, 'rooms', roomId, 'members', credential.user.uid), { uid: credential.user.uid, username: cleanName, role: 'owner', joinedAt: serverTimestamp() });
             tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash });
@@ -54,20 +55,19 @@ export default function AuthPage() {
           const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
           navigate(`/room/${profile.data()?.roomId || roomId}`, { replace: true });
         } else {
-          const matches = await getDocs(query(collection(db, 'rooms'), where('inviteCode', '==', inviteCode.trim().toUpperCase())));
-          if (matches.empty) throw new Error('Invite code sahi nahi hai.');
-          const roomDoc = matches.docs[0];
+          const invite = await getDoc(doc(db, 'roomInvites', inviteCode.trim().toUpperCase()));
+          if (!invite.exists()) throw new Error('Invite code sahi nahi hai.');
+          const roomId = invite.data().roomId as string;
           await runTransaction(db, async (tx) => {
-            const roomRef = doc(db, 'rooms', roomDoc.id);
-            const fresh = await tx.get(roomRef);
-            if (!fresh.exists()) throw new Error('Room nahi mila.');
-            const memberUids = fresh.data().memberUids || [];
-            if (!memberUids.includes(credential.user.uid)) tx.update(roomRef, { memberUids: [...memberUids, credential.user.uid] });
-            tx.set(doc(db, 'roomProfiles', credential.user.uid), { roomId: roomDoc.id, username: cleanName, role: 'member', createdAt: serverTimestamp() });
-            tx.set(doc(db, 'rooms', roomDoc.id, 'members', credential.user.uid), { uid: credential.user.uid, username: cleanName, role: 'member', joinedAt: serverTimestamp() });
-            tx.set(doc(db, 'usernames', cleanName), { uid: credential.user.uid, createdAt: serverTimestamp() });
+            const usernameRef = doc(db, 'usernames', cleanName);
+            const usernameSnap = await tx.get(usernameRef);
+            if (usernameSnap.exists()) throw new Error('Ye username pehle se use ho raha hai.');
+            tx.update(doc(db, 'rooms', roomId), { memberUids: arrayUnion(credential.user.uid) });
+            tx.set(doc(db, 'roomProfiles', credential.user.uid), { roomId, username: cleanName, role: 'member', createdAt: serverTimestamp() });
+            tx.set(doc(db, 'rooms', roomId, 'members', credential.user.uid), { uid: credential.user.uid, username: cleanName, role: 'member', joinedAt: serverTimestamp() });
+            tx.set(usernameRef, { uid: credential.user.uid, createdAt: serverTimestamp() });
           });
-          navigate(`/room/${roomDoc.id}`, { replace: true });
+          navigate(`/room/${roomId}`, { replace: true });
         }
       }
     } catch (err) {
