@@ -1,7 +1,5 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 
 const rawCredentials = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 const action = process.env.ROOM_ACTION;
@@ -19,24 +17,23 @@ if (getApps().length === 0) {
   });
 }
 const db = getFirestore();
-const auth = getAuth();
-const bucket = getStorage().bucket();
 
 if (credentials.project_id !== "room-602-ration") {
   throw new Error("Safety check failed: service account is not for the expected Firebase project.");
 }
 
 if (action === "list") {
-  const snapshot = await db.collection("rooms").where("status", "!=", "deleted").get();
+  const snapshot = await db.collection("rooms").get();
+  const activeCount = snapshot.docs.filter((item) => item.data().status !== "deleted").length;
   const lines = [
     "## Firebase connection check",
     "",
-    `Connected successfully. Active Rooms: **${snapshot.size}**.`,
+    `Connected successfully. Active Rooms: **${activeCount}**.`,
     "",
     "Room names and IDs are intentionally not printed because this repository is public. Copy the selected Room document ID and its exact name privately from Firebase Console → Firestore Database → rooms.",
   ];
   await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n"));
-  console.log(`Connection checked. ${snapshot.size} active Room(s) found; no Room data was changed.`);
+  console.log(`Connection checked. ${activeCount} active Room(s) found; no Room data was changed.`);
   process.exit(0);
 }
 
