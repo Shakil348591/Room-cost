@@ -6,13 +6,14 @@ import {ArrowLeft,ChartNoAxesColumnIncreasing,CalendarDays,ReceiptText} from 'lu
 import {db} from '@/lib/firebase';
 
 type MonthlyReport={id:string;monthKey?:string;monthLabel?:string;totalCost?:number;expenseCount?:number};
+type ExpenseRecord={id:string;amount?:number;createdAt?:{toDate?:()=>Date}};
 const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export default function MonthlyReportPage(){
  const {roomId=''}=useParams();const navigate=useNavigate();
- const [reports,setReports]=useState<MonthlyReport[]>([]);const [year,setYear]=useState(new Date().getFullYear());
- useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'monthlyReports'),s=>setReports(s.docs.map(d=>({id:d.id,...d.data()} as MonthlyReport))),e=>console.error('Monthly report load failed',e))},[roomId]);
+ const [reports,setReports]=useState<MonthlyReport[]>([]);const [expenses,setExpenses]=useState<ExpenseRecord[]>([]);const [year,setYear]=useState(new Date().getFullYear());
+ useEffect(()=>{if(!roomId)return;const stopReports=onSnapshot(collection(db,'rooms',roomId,'monthlyReports'),s=>setReports(s.docs.map(d=>({id:d.id,...d.data()} as MonthlyReport))),e=>console.error('Monthly report load failed',e));const stopExpenses=onSnapshot(collection(db,'rooms',roomId,'expenses'),s=>setExpenses(s.docs.map(d=>({id:d.id,...d.data()} as ExpenseRecord))),e=>console.error('Expense history load failed',e));return()=>{stopReports();stopExpenses()}},[roomId]);
  const yearReports=useMemo(()=>reports.filter(r=>r.id.startsWith(String(year)+'-')),[reports,year]);
- const monthData=useMemo(()=>monthNames.map((name,index)=>{const key=String(year)+'-'+String(index+1).padStart(2,'0');const r=yearReports.find(x=>x.id===key);return {name,total:Number(r?.totalCost||0),count:Number(r?.expenseCount||0),label:r?.monthLabel||name+' '+year}}),[year,yearReports]);
+ const monthData=useMemo(()=>monthNames.map((name,index)=>{const key=String(year)+'-'+String(index+1).padStart(2,'0');const r=yearReports.find(x=>x.id===key);const legacy=expenses.filter(e=>{const d=e.createdAt?.toDate?.();return d&&d.getFullYear()===year&&d.getMonth()===index});return {name,total:r?Number(r.totalCost||0):legacy.reduce((sum,e)=>sum+Number(e.amount||0),0),count:r?Number(r.expenseCount||0):legacy.length,label:r?.monthLabel||name+' '+year}}),[year,yearReports,expenses]);
  const max=Math.max(1,...monthData.map(m=>m.total));const total=monthData.reduce((s,m)=>s+m.total,0);const count=monthData.reduce((s,m)=>s+m.count,0);
  const years=useMemo(()=>{const found=new Set(reports.map(r=>Number(r.id.slice(0,4))).filter(Number.isFinite));found.add(new Date().getFullYear());return [...found].sort((a,b)=>b-a)},[reports]);
  return <main className="min-h-screen bg-blue-100 px-4 py-6 pb-28 text-gray-800 font-paragraph"><div className="mx-auto w-full max-w-md space-y-5">
