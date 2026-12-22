@@ -1,5 +1,5 @@
 import React from 'react';
-import { createHashRouter, RouterProvider, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { createHashRouter, RouterProvider, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ScrollToTop } from '@/lib/scroll-to-top';
 import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import AuthPage from '@/components/pages/AuthPage';
