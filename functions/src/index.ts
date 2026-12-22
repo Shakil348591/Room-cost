@@ -6,7 +6,7 @@ import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { timingSafeEqual } from "node:crypto";
 
-initializeApp();
+initializeApp({ storageBucket: 'room-602-ration.firebasestorage.app' });
 
 const masterUsername = defineSecret("MASTER_ADMIN_USERNAME");
 const masterPassword = defineSecret("MASTER_ADMIN_PASSWORD");
@@ -47,15 +47,15 @@ export const masterAdminLogin = onCall(
 
 export const listRoomsForMasterAdmin = onCall({ region: "asia-south1" }, async (request) => {
   if (!isMasterAdmin(request)) throw new HttpsError("permission-denied", "Master Admin access required.");
-  const snapshot = await db.collection("rooms").orderBy("createdAt", "desc").get();
-  return {
-    rooms: snapshot.docs.map((room) => ({
+  const snapshot = await db.collection("rooms").get();
+  const rooms = snapshot.docs.map((room) => ({
       id: room.id,
       name: String(room.data().name ?? "Unnamed Room"),
       ownerUid: String(room.data().ownerUid ?? ""),
       createdAt: room.data().createdAt?.toDate?.()?.toISOString?.() ?? null,
-    })),
-  };
+    }));
+  rooms.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  return { rooms };
 });
 
 export const deleteRoomPermanently = onCall({ region: "asia-south1", timeoutSeconds: 540, memory: "1GiB" }, async (request) => {
@@ -81,7 +81,26 @@ export const deleteRoomPermanently = onCall({ region: "asia-south1", timeoutSeco
   const profiles = await db.collection("roomProfiles").where("roomId", "==", roomId).get();
   profiles.docs.forEach((profile) => memberUids.add(profile.id));
 
-  // Remove only files under this Room's own Storage prefix.
+  // Delete only Auth accounts proven to belong to this Room. Retry is safe:
+  // already-removed accounts are treated as successfully cleaned up.
+  const auth = getAuth();
+  let deletedAccounts = 0;
+  for (const uid of memberUids) {
+    if (uid === "room-cost-master-admin") continue;
+    const profile = profiles.docs.find((item) => item.id === uid);
+    if (!profile && uid !== room.ownerUid) continue;
+    try {
+      await auth.deleteUser(uid);
+      deletedAccounts += 1;
+    } catch (error) {
+      if ((error as { code?: string }).code !== "auth/user-not-found") {
+        throw new HttpsError("internal", "Could not safely remove every Room login account. Room data has not been deleted; retry after checking Firebase Authentication.");
+      }
+    }
+  }
+
+  // Profile pictures are stored as data URLs inside member documents. QR and
+  // any future uploaded files live under this Room-only Storage prefix.
   await getStorage().bucket().deleteFiles({ prefix: `rooms/${roomId}/` });
 
   // Remove only documents that point to this Room.
@@ -113,23 +132,5 @@ export const deleteRoomPermanently = onCall({ region: "asia-south1", timeoutSeco
   if (count > 0) batches.push(batch);
   for (const pending of batches) await pending.commit();
 
-  // Authentication accounts are deleted only after their Room profiles have
-  // been verified as belonging to this Room.
-  const auth = getAuth();
-  const deletedAccounts: string[] = [];
-  for (const uid of memberUids) {
-    if (uid === "room-cost-master-admin") continue;
-    const profile = profiles.docs.find((item) => item.id === uid);
-    if (!profile && uid !== room.ownerUid) continue;
-    try {
-      await auth.deleteUser(uid);
-      deletedAccounts.push(uid);
-    } catch (error) {
-      if ((error as { code?: string }).code !== "auth/user-not-found") {
-        throw new HttpsError("internal", `Room data was removed, but account cleanup needs retry for ${uid}.`);
-      }
-    }
-  }
-
-  return { success: true, roomId, roomName, deletedAccounts: deletedAccounts.length };
+  return { success: true, roomId, roomName, deletedAccounts };
 });
