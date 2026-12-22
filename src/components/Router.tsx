@@ -5,6 +5,7 @@ import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import AuthPage from '@/components/pages/AuthPage';
 import RoomPage from '@/components/pages/RoomPage';
 import RoomAdminPage from '@/components/pages/RoomAdminPage';
+import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
 import MasterAdminPage from '@/components/pages/MasterAdminPage';
 import BottomNavigation from '@/components/BottomNavigation';
 
@@ -19,6 +20,7 @@ const router = createHashRouter([
     { index: true, element: <AuthPage /> },
     { path: 'room/:roomId', element: <RoomPage /> },
     { path: 'room/:roomId/admin', element: <RoomAdminPage /> },
+    { path: 'room/:roomId/monthly-report', element: <MonthlyReportPage /> },
     { path: 'master-admin', element: <MasterAdminPage /> },
     { path: '*', element: <Navigate to="/" replace /> },
   ]},
