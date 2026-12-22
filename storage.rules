@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  function signedIn(){return request.auth != null;}
+  function room(roomId){return firestore.get(/databases/(default)/documents/rooms/$(roomId)).data;}
+  match /rooms/{roomId}/payment-qr {
+   allow read: if signedIn() && request.auth.uid in room(roomId).memberUids;
+   allow write: if signedIn() && request.auth.uid == room(roomId).ownerUid
+     && request.resource.size < 5 * 1024 * 1024
+     && request.resource.contentType.matches('image/.*');
+  }
+ }
+}
