@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function signedIn(){return request.auth != null;}
-  function masterAdmin(){return signedIn() && request.auth.uid == 'REPLACE_WITH_MASTER_ADMIN_UID';}
+  function masterAdmin(){return signedIn() && request.auth.uid == 'R7j9ckqQnYNQWFJI4ZvxOLGiQio2';}
   function roomData(roomId){return get(/databases/$(database)/documents/rooms/$(roomId)).data;}
   function roomIdentity(roomId){return signedIn() && request.auth.uid in roomData(roomId).memberUids;}
   function roomMember(roomId){return roomIdentity(roomId) && roomData(roomId).status != 'deactivated' && roomData(roomId).status != 'deleted';}
