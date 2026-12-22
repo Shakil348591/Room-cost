@@ -5,7 +5,7 @@ import { arrayUnion, collection, doc, getDoc, runTransaction, serverTimestamp } 
 import { auth, db } from '@/lib/firebase';
 
 const emailFor = (name: string) => `${name.trim().toLowerCase()}@roomcost.app`;
-const makeCode = () => Math.random().toString(36).slice(2, 10).toUpperCase();
+const makeCode = () => crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
 const hashPin = async (pin: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -37,6 +37,8 @@ export default function AuthPage() {
         if (!profile.exists()) throw new Error('Is account ke saath Room nahi mila.');
         navigate(`/room/${profile.data().roomId}`, { replace: true });
       } else {
+        const inviteSnapshot = mode === 'join' ? await getDoc(doc(db, 'roomInvites', inviteCode.trim().toUpperCase())) : null;
+        if (mode === 'join' && !inviteSnapshot?.exists()) throw new Error('Invite code sahi nahi hai.');
         const credential = await createUserWithEmailAndPassword(auth, emailFor(cleanName), password);
         if (mode === 'register') {
           const roomId = doc(collection(db, 'rooms')).id;
@@ -56,9 +58,7 @@ export default function AuthPage() {
           const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
           navigate(`/room/${profile.data()?.roomId || roomId}`, { replace: true });
         } else {
-          const invite = await getDoc(doc(db, 'roomInvites', inviteCode.trim().toUpperCase()));
-          if (!invite.exists()) throw new Error('Invite code sahi nahi hai.');
-          const roomId = invite.data().roomId as string;
+          const roomId = inviteSnapshot!.data()!.roomId as string;
           await runTransaction(db, async (tx) => {
             const usernameRef = doc(db, 'usernames', cleanName);
             const usernameSnap = await tx.get(usernameRef);
