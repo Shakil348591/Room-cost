@@ -22,7 +22,11 @@ This replaces the paid Firebase Cloud Functions approach. It uses a manually sta
 4. To delete a Room, run the same workflow again, choose `delete`, enter the exact Room ID and exact Room name, then run it.
 5. Review the run summary. A delete run is permanent and cannot be undone.
 
-## Public repository privacy\n\nThis repository is public. The workflow intentionally does not print Room names or IDs in Actions logs or summaries. Find the selected Room ID and exact name privately in Firebase Console before running a deletion. Workflow inputs may be visible in repository run metadata, so do not use a sensitive Room name as a secret.\n\n## What is deleted
+## Public repository privacy
+
+This repository is public. The workflow intentionally does not print Room names or IDs in Actions logs or summaries. Find the selected Room ID and exact name privately in Firebase Console before running a deletion. Workflow inputs may be visible in repository run metadata, so do not use a sensitive Room name as a secret.
+
+## What is deleted
 
 For only the exact selected Room: its nested Firestore data (members, expenses, transactions and future subcollections), its `roomAdminSecrets/{roomId}` document, matching `roomProfiles`, matching invite and username records, files under `rooms/{roomId}/`, and Firebase Authentication accounts whose `roomProfiles` records prove they belong to that Room.
 
