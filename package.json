@@ -79,7 +79,8 @@
     "vaul": "^1.1.2",
     "zod": "^3.24.4",
     "zustand": "^5.0.6",
-    "firebase": "^11.4.0"
+    "firebase": "^11.4.0",
+    "jspdf": "^3.0.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^5.16.5",
