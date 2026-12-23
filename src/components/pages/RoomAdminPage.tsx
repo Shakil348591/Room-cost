@@ -19,7 +19,34 @@ export default function RoomAdminPage(){
  const verify=async(e:React.FormEvent)=>{e.preventDefault();setError('');if(!/^\d{4}$/.test(pin)){setError('Admin PIN bilkul 4 digits ka hona chahiye.');return}try{const r=await getDoc(doc(db,'rooms',roomId));if(!r.exists()||r.data().ownerUid!==auth.currentUser?.uid)throw new Error('Is room ke owner account se login karein.');const secret=await getDoc(doc(db,'roomAdminSecrets',roomId));if(!secret.exists())throw new Error('Admin PIN record nahi mila.');const data=secret.data();const saved=String(data.pinHash||data.adminPinHash||'').trim().toLowerCase();if(!saved||saved!==await hashPin(pin))throw new Error('Admin PIN match nahi hua.');setVerified(true)}catch(err){setError(err instanceof Error?err.message:'Verification failed.')}};
  const resetMemberForm=()=>{setMemberForm(false);setMemberData({name:'',color:palette[0],phone:'',instagram:'',profileImage:''})};
  const chooseProfile=(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>700*1024){setError('Profile photo image ho aur 700 KB se chhoti ho.');return}const reader=new FileReader();reader.onload=()=>setMemberData(v=>({...v,profileImage:String(reader.result||'')}));reader.readAsDataURL(f)};
- const resetAll=async()=>{if(resetText!=='RESET')return;try{for(const p of ['members','expenses','transactions']){const snap=await getDocs(collection(db,'rooms',roomId,p));for(let i=0;i<snap.docs.length;i+=450){const batch=writeBatch(db);snap.docs.slice(i,i+450).forEach(d=>batch.delete(d.ref));await batch.commit()}}setResetOpen(false);setResetText('');setNotice('Is Room ka members, costs aur payment data reset ho gaya. Room login aur Admin PIN safe hain.')}catch(err){setError('Reset complete nahi hua: '+(err instanceof Error?err.message:''))}};
+ const resetAll=async()=>{if(resetText!=='RESET')return;setError('');setNotice('');try{
+  const paths=['members','expenses','transactions'];
+  const snapshots=await Promise.all(paths.map(p=>getDocs(collection(db,'rooms',roomId,p))));
+  const archiveList=await getDocs(collection(db,'rooms',roomId,'resetArchives'));
+  const resetNumber=archiveList.docs.reduce((max,d)=>Math.max(max,Number(d.data().resetNumber||0)),0)+1;
+  const archiveRef=doc(collection(db,'rooms',roomId,'resetArchives'));
+  const createBatch=writeBatch(db);
+  createBatch.set(archiveRef,{resetNumber,resetAt:serverTimestamp(),status:'copying',memberCount:snapshots[0].size,expenseCount:snapshots[1].size,transactionCount:snapshots[2].size,createdBy:auth.currentUser?.uid||null});
+  await createBatch.commit();
+  for(let pIndex=0;pIndex<paths.length;pIndex++){
+   const path=paths[pIndex],docs=snapshots[pIndex].docs;
+   for(let i=0;i<docs.length;i+=450){
+    const batch=writeBatch(db);
+    docs.slice(i,i+450).forEach(item=>batch.set(doc(db,'rooms',roomId,'resetArchives',archiveRef.id,path,item.id),item.data()));
+    await batch.commit();
+   }
+  }
+  for(let pIndex=0;pIndex<paths.length;pIndex++){
+   const docs=snapshots[pIndex].docs;
+   for(let i=0;i<docs.length;i+=450){
+    const batch=writeBatch(db);
+    docs.slice(i,i+450).forEach(item=>batch.delete(item.ref));
+    await batch.commit();
+   }
+  }
+  await (await import('firebase/firestore')).updateDoc(archiveRef,{status:'complete'});
+  setResetOpen(false);setResetText('');setNotice('Reset complete. Purana data Reset History mein safe hai aur uska alag PDF download kar sakte hain.');
+ }catch(err){setError('Reset complete nahi hua. Purana archive ya live data check karein: '+(err instanceof Error?err.message:''))}};
  const saveMember=async(e:React.FormEvent)=>{e.preventDefault();if(memberSaveLock.current||savingMember)return;const name=memberData.name.trim();if(!name)return;if(members.some(m=>(m.name||m.username||'').trim().toLowerCase()===name.toLowerCase())){setError('Is naam ka member pehle se is room mein maujood hai.');return}memberSaveLock.current=true;setSavingMember(true);setError('');setNotice('');const data={username:name,name,amount:0,color:memberData.color,avatar:name.charAt(0).toUpperCase(),phone:memberData.phone.trim(),instagram:memberData.instagram.trim(),profileImage:memberData.profileImage,role:'member',createdAt:serverTimestamp(),updatedAt:serverTimestamp()};try{await addDoc(collection(db,'rooms',roomId,'members'),data);setNotice('Member add ho gaya. Starting balance ₹0 rakha gaya hai.');resetMemberForm()}catch(err){setError('Member add nahi hua: '+(err instanceof Error?err.message:''))}finally{memberSaveLock.current=false;setSavingMember(false)}};
  return <main className="min-h-screen w-full bg-blue-100 px-4 py-6 sm:px-6 sm:py-8 pb-24 text-gray-800 font-paragraph"><div className="mx-auto w-full max-w-2xl space-y-6">
  <button onClick={()=>navigate(`/room/${roomId}`)} className="text-sm font-semibold text-blue-700">← Back to Room</button><header className="text-center"><div className="text-3xl">🛡️</div><h1 className="mt-2 text-2xl font-bold">Admin Panel</h1><p className="text-sm text-slate-500">{room?.name||'Room'} • Owner verification required</p></header>
