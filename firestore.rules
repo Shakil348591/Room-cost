@@ -50,6 +50,16 @@ service cloud.firestore {
     allow create,update: if roomMember(roomId);
     allow delete: if false;
    }
+   match /resetArchives/{archiveId}{
+    allow read: if roomMember(roomId);
+    allow create,update: if roomOwner(roomId);
+    allow delete: if false;
+    match /{recordType}/{recordId}{
+     allow read: if roomMember(roomId);
+     allow create: if roomOwner(roomId);
+     allow update,delete: if false;
+    }
+   }
   }
   match /roomAdminSecrets/{roomId}{
    allow read: if roomOwner(roomId);
