@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {useNavigate,useParams} from 'react-router-dom';
-import {addDoc,collection,doc,getDoc,getDocs,onSnapshot,serverTimestamp,writeBatch} from 'firebase/firestore';
+import {addDoc,collection,doc,getDoc,getDocs,onSnapshot,serverTimestamp,writeBatch,updateDoc} from 'firebase/firestore';
 import {auth,db} from '@/lib/firebase';
 
 const hashPin=async(pin:string)=>{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pin));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -44,7 +44,7 @@ export default function RoomAdminPage(){
     await batch.commit();
    }
   }
-  await (await import('firebase/firestore')).updateDoc(archiveRef,{status:'complete'});
+  await updateDoc(archiveRef,{status:'complete'});
   setResetOpen(false);setResetText('');setNotice('Reset complete. Purana data Reset History mein safe hai aur uska alag PDF download kar sakte hain.');
  }catch(err){setError('Reset complete nahi hua. Purana archive ya live data check karein: '+(err instanceof Error?err.message:''))}};
  const saveMember=async(e:React.FormEvent)=>{e.preventDefault();if(memberSaveLock.current||savingMember)return;const name=memberData.name.trim();if(!name)return;if(members.some(m=>(m.name||m.username||'').trim().toLowerCase()===name.toLowerCase())){setError('Is naam ka member pehle se is room mein maujood hai.');return}memberSaveLock.current=true;setSavingMember(true);setError('');setNotice('');const data={username:name,name,amount:0,color:memberData.color,avatar:name.charAt(0).toUpperCase(),phone:memberData.phone.trim(),instagram:memberData.instagram.trim(),profileImage:memberData.profileImage,role:'member',createdAt:serverTimestamp(),updatedAt:serverTimestamp()};try{await addDoc(collection(db,'rooms',roomId,'members'),data);setNotice('Member add ho gaya. Starting balance ₹0 rakha gaya hai.');resetMemberForm()}catch(err){setError('Member add nahi hua: '+(err instanceof Error?err.message:''))}finally{memberSaveLock.current=false;setSavingMember(false)}};
