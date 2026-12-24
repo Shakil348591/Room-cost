@@ -11,7 +11,7 @@ Copy its database ID into `wrangler.toml`, replacing `PASTE_YOUR_D1_DATABASE_ID_
 Run `schema.sql` in the D1 Console (or from Wrangler):
 
 ```bash
-npx wrangler d1 execute room-cost-auth --remote --file=workers/room-auth/schema.sql
+npx wrangler d1 execute room-cost-auth --remote --file=workers/room-auth/schema.sql --config workers/room-auth/wrangler.toml
 ```
 
 ## 2. Add the Firebase API key and deploy
@@ -19,9 +19,8 @@ npx wrangler d1 execute room-cost-auth --remote --file=workers/room-auth/schema.
 From the repository root:
 
 ```bash
-cd workers/room-auth
-npx wrangler secret put FIREBASE_WEB_API_KEY
-npx wrangler deploy
+npx wrangler secret put FIREBASE_WEB_API_KEY --config workers/room-auth/wrangler.toml
+npx wrangler deploy --config workers/room-auth/wrangler.toml
 ```
 
 When prompted, paste the **Web API Key** from Firebase Console → Project settings → General → Your apps. This is the same public web API key already used by the website; storing it as a Worker secret avoids putting it in Worker source.
