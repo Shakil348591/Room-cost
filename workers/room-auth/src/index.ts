@@ -5,7 +5,7 @@ interface Env {
   FRONTEND_ORIGIN: string;
 }
 type Json = Record<string, unknown>;
-const json = (body: Json, status = 200, headers: HeadersInit = {}) =>
+const json = (body: Json, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
 const roomKey = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "-");
 const maskEmail = (email: string) => {
@@ -68,6 +68,13 @@ export default {
     try {
       const body = await request.json() as Json;
       const path = new URL(request.url).pathname;
+      if (path === "/check-room") {
+        const name = String(body.roomName || "").trim();
+        const key = roomKey(name);
+        if (!name || !await rateLimit(env, "check-room", clientKey(request, key), 20, 3600)) return json({ error: "TRY_LATER" }, 429, cors);
+        const existing = await env.DB.prepare("SELECT room_key FROM room_accounts WHERE room_key = ?").bind(key).first();
+        return json({ available: !existing }, 200, cors);
+      }
       if (path === "/register") {
         const idToken = String(body.idToken || "");
         const roomId = String(body.roomId || "");
