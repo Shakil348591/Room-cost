@@ -86,7 +86,7 @@ export default function AuthPage() {
       setError('Password kam se kam 6 characters ka hona chahiye.');
       return;
     }
-    if (mode === 'create' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (mode === 'create' && !/^[^\s@]+@gmail\.com$/i.test(email.trim())) {
       setError('Valid Gmail address डालें।');
       return;
     }
@@ -101,6 +101,7 @@ export default function AuthPage() {
 
     setBusy(true);
     let authAccountCreated = false;
+    let roomDataSaved = false;
     try {
       if (mode === 'login') {
         let credential;
@@ -124,6 +125,8 @@ export default function AuthPage() {
         return;
       }
 
+      const availability = await roomAuthRequest<{ available: boolean }>('/check-room', { roomName: cleanName });
+      if (!availability.available) throw new Error('यह Room Name पहले से registered है। कोई दूसरा Room Name चुनें।');
       const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       authAccountCreated = true;
       const roomId = doc(collection(db, 'rooms')).id;
@@ -147,6 +150,7 @@ export default function AuthPage() {
         tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash });
       });
 
+      roomDataSaved = true;
       await roomAuthRequest('/register', { idToken: await credential.user.getIdToken(), roomId });
       navigate(`/room/${roomId}`, { replace: true });
     } catch (err) {
@@ -171,6 +175,8 @@ export default function AuthPage() {
         setError(`Firebase Auth configuration अभी भी request पर उपलब्ध नहीं है (${code})। Project: ${auth.app.options.projectId || 'unknown'}। Firebase Console में Authentication provider enabled होने के बावजूद यह error आ रहा है। अब कोई नया room बार-बार न बनाएँ; यह error details support के लिए सुरक्षित रखें।`);
       } else if (code.startsWith('auth/')) {
         setError(`Firebase Authentication Error (${code}): ${message || 'No additional details'}`);
+      } else if (authAccountCreated && roomDataSaved) {
+        setError(`Room Firestore में बन गया, लेकिन secure login mapping save नहीं हुई। ${message || 'Backend/D1 setup जाँचें।'} अभी दोबारा Create Room न करें।`);
       } else if (authAccountCreated) {
         setError(`Firebase account बन गया, लेकिन Room का data Firestore में save नहीं हुआ। ${code ? `(${code}) ` : ''}${message || 'Firestore Rules जाँचें।'} कृपया अभी दोबारा Create Room न करें।`);
       } else {
