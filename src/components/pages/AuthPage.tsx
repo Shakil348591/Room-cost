@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { isRoomAuthBackendConfigured, roomAuthRequest, RoomAuthApiError } from '@/lib/roomAuthApi';
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -18,6 +19,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'create'>('login');
   const [checkingSession, setCheckingSession] = useState(true);
   const [roomName, setRoomName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [adminPin, setAdminPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -84,6 +86,14 @@ export default function AuthPage() {
       setError('Password kam se kam 6 characters ka hona chahiye.');
       return;
     }
+    if (mode === 'create' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Valid Gmail address डालें।');
+      return;
+    }
+    if (mode === 'create' && !isRoomAuthBackendConfigured()) {
+      setError('Room Auth Backend अभी connect नहीं हुआ है। पहले Cloudflare Worker deploy करके GitHub में ROOM_AUTH_API variable जोड़ें।');
+      return;
+    }
     if (mode === 'create' && !/^\d{4}$/.test(adminPin)) {
       setError('Admin PIN bilkul 4 digits ka hona chahiye.');
       return;
@@ -93,7 +103,15 @@ export default function AuthPage() {
     let authAccountCreated = false;
     try {
       if (mode === 'login') {
-        const credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
+        let credential;
+        try {
+          const loginResult = await roomAuthRequest<{ email: string }>('/login', { roomName: cleanName, password });
+          credential = await signInWithEmailAndPassword(auth, loginResult.email, password);
+        } catch (backendError) {
+          // Keep rooms created before this update working with their old synthetic Firebase email.
+          if (backendError instanceof RoomAuthApiError && backendError.status !== 401 && backendError.status !== 0) throw backendError;
+          credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
+        }
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
         if (!profile.exists()) throw new Error('Is Room Name ka profile nahi mila. Room Name dobara check karein.');
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
@@ -106,7 +124,7 @@ export default function AuthPage() {
         return;
       }
 
-      const credential = await createUserWithEmailAndPassword(auth, emailForRoom(cleanName), password);
+      const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       authAccountCreated = true;
       const roomId = doc(collection(db, 'rooms')).id;
       const pinHash = await hashPin(adminPin);
@@ -129,6 +147,7 @@ export default function AuthPage() {
         tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash });
       });
 
+      await roomAuthRequest('/register', { idToken: await credential.user.getIdToken(), roomId });
       navigate(`/room/${roomId}`, { replace: true });
     } catch (err) {
       console.error('[Room Cost] Room creation failed', err);
@@ -137,7 +156,7 @@ export default function AuthPage() {
       if (code === 'auth/operation-not-allowed') {
         setError('Firebase में Email/Password Login बंद है। Firebase Console → Authentication → Sign-in method में Email/Password चालू करें।');
       } else if (code === 'auth/email-already-in-use') {
-        setError('यह Room Name पहले से बना हुआ है। Login विकल्प से इसी Room Name और Password के साथ खोलें।');
+        setError('यह Gmail पहले से Firebase Authentication में registered है। Login करें या दूसरा Gmail डालें।');
       } else if (code === 'functions/unauthenticated') {
         setError('Master Admin username या password गलत है।');
       } else if (code === 'functions/unavailable' || code === 'functions/not-found') {
@@ -195,6 +214,10 @@ export default function AuthPage() {
         <button type="button" onClick={() => { setMode('login'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'login' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Login</button>
         <button type="button" onClick={() => { setMode('create'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'create' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Create Room</button>
       </div>
+      {mode === 'create' && <>
+        <label className="mb-1 block text-sm font-semibold">Gmail Address</label>
+        <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="yourname@gmail.com" required />
+      </>}
       <label className="mb-1 block text-sm font-semibold">Room Name</label>
       <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Enter Room Name" required />
       <label className="mb-1 block text-sm font-semibold">Password</label>
@@ -203,6 +226,7 @@ export default function AuthPage() {
         <label className="mb-1 block text-sm font-semibold">Separate 4-digit Admin PIN</label>
         <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
       </>}
+      {mode === 'login' && <div className="mb-4 text-right"><Link to="/forgot-password" className="text-sm font-semibold text-blue-700 underline">Forgot Password?</Link></div>}
       {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3 font-bold text-white shadow-lg disabled:opacity-60">
         {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create Room'}
