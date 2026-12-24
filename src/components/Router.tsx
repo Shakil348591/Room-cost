@@ -3,6 +3,7 @@ import { createHashRouter, RouterProvider, Navigate, Outlet, useLocation, useNav
 import { ScrollToTop } from '@/lib/scroll-to-top';
 import ErrorPage from '@/integrations/errorHandlers/ErrorPage';
 import AuthPage from '@/components/pages/AuthPage';
+import ForgotPasswordPage from '@/components/pages/ForgotPasswordPage';
 import RoomPage from '@/components/pages/RoomPage';
 import RoomAdminPage from '@/components/pages/RoomAdminPage';
 import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
@@ -59,6 +60,7 @@ const Layout = () => {
 const router = createHashRouter([
   { path: '/', element: <Layout />, errorElement: <ErrorPage />, children: [
     { index: true, element: <AuthPage /> },
+    { path: 'forgot-password', element: <ForgotPasswordPage /> },
     { path: 'room/:roomId/deactivated', element: <RoomDeactivatedPage /> },
     { path: 'room/:roomId', element: <RoomPage /> },
     { path: 'room/:roomId/admin', element: <RoomAdminPage /> },
