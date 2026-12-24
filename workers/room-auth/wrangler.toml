@@ -1,0 +1,12 @@
+name = "room-cost-auth"
+main = "src/index.ts"
+compatibility_date = "2026-12-24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "room-cost-auth"
+database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+
+[vars]
+FIREBASE_PROJECT_ID = "room-602-ration"
+FRONTEND_ORIGIN = "https://shakil348591.github.io"
