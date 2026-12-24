@@ -21,6 +21,7 @@ jobs:
       - run: npm install --legacy-peer-deps
       - name: Build static site
         env:
+          VITE_ROOM_AUTH_API: ${{ vars.ROOM_AUTH_API }}
           BASE_PATH: ${{ github.event.repository.name == format('{0}.github.io', github.repository_owner) && '/' || format('/{0}', github.event.repository.name) }}
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
