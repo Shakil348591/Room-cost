@@ -7,7 +7,7 @@
     "db:init": "wrangler d1 execute room-cost-auth --remote --file=schema.sql"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261224.0",
-    "wrangler": "^4.54.0"
+    "@cloudflare/workers-types": "latest",
+    "wrangler": "latest"
   }
 }
