@@ -42,7 +42,7 @@ async function verifyRoomOwner(env: Env, idToken: string, roomId: string, uid: s
 }
 async function rateLimit(env: Env, action: string, client: string, limit: number, windowSeconds: number) {
   const now = Math.floor(Date.now() / 1000);
-  await env.DB.prepare("DELETE FROM request_attempts WHERE created_at < ?").bind(now - windowSeconds).run();
+  await env.DB.prepare("DELETE FROM request_attempts WHERE action = ? AND created_at < ?").bind(action, now - windowSeconds).run();
   const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM request_attempts WHERE action = ? AND client_key = ? AND created_at > ?")
     .bind(action, client, now - windowSeconds).first<{ total: number }>();
   if ((row?.total || 0) >= limit) return false;
