@@ -82,8 +82,9 @@ export default {
         const user = await verifiedUser(env, idToken);
         const name = await verifyRoomOwner(env, idToken, roomId, user.uid);
         const key = roomKey(name);
-        await env.DB.prepare("INSERT INTO room_accounts(room_key, room_name, room_id, owner_uid, email) VALUES(?, ?, ?, ?, ?)")
+        const saved = await env.DB.prepare("INSERT INTO room_accounts(room_key, room_name, room_id, owner_uid, email) VALUES(?, ?, ?, ?, ?) ON CONFLICT(room_key) DO UPDATE SET email = excluded.email, updated_at = CURRENT_TIMESTAMP WHERE room_accounts.owner_uid = excluded.owner_uid AND room_accounts.room_id = excluded.room_id")
           .bind(key, name, roomId, user.uid, user.email).run();
+        if (!saved.success || saved.meta.changes !== 1) return json({ error: "ROOM_NAME_ALREADY_REGISTERED" }, 409, cors);
         return json({ ok: true }, 200, cors);
       }
       if (path === "/login") {
@@ -134,9 +135,9 @@ export default {
         if (!idToken || !roomId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return json({ error: "INVALID_REQUEST" }, 400, cors);
         const user = await verifiedUser(env, idToken);
         const name = await verifyRoomOwner(env, idToken, roomId, user.uid);
-        const result = await env.DB.prepare("UPDATE room_accounts SET pending_email = ?, updated_at = CURRENT_TIMESTAMP WHERE room_key = ? AND owner_uid = ?")
-          .bind(newEmail, roomKey(name), user.uid).run();
-        if (!result.success || result.meta.changes !== 1) return json({ error: "ROOM_MAPPING_NOT_FOUND" }, 404, cors);
+        const result = await env.DB.prepare("INSERT INTO room_accounts(room_key, room_name, room_id, owner_uid, email, pending_email) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(room_key) DO UPDATE SET pending_email = excluded.pending_email, updated_at = CURRENT_TIMESTAMP WHERE room_accounts.owner_uid = excluded.owner_uid AND room_accounts.room_id = excluded.room_id")
+          .bind(roomKey(name), name, roomId, user.uid, user.email, newEmail).run();
+        if (!result.success || result.meta.changes !== 1) return json({ error: "ROOM_MAPPING_CONFLICT" }, 409, cors);
         return json({ ok: true }, 200, cors);
       }
       return json({ error: "NOT_FOUND" }, 404, cors);
