@@ -46,4 +46,4 @@ In Firebase Console → Authentication → Settings → Authorized domains, make
 - Firestore rules remain private; do not make room documents public.
 - Password reset is sent by Firebase to the mapped (or verified pending) email.
 - Email change is verified by Firebase before the Worker switches the room's login mapping.
-- Existing rooms created with the old synthetic `@roomcost.app` Firebase accounts are not automatically migrated. Keep their old login path until each room is migrated; do not delete the old Auth accounts.
+- Existing rooms created with the old synthetic `@roomcost.app` Firebase accounts keep working with the legacy login fallback. To move an old room to a real Gmail, open that room's Admin Panel → Registered Gmail Change, send the verification link, and verify it. The first successful Room Name + Password login after verification switches its private mapping to the new Gmail. Do not delete the old Auth account manually.
