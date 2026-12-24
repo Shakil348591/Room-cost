@@ -11,5 +11,6 @@ declare global {
   interface ImportMetaEnv {
     readonly BASE_NAME?: string;
     readonly BASE_URL: string;
+    readonly VITE_ROOM_AUTH_API?: string;
   }
 }
