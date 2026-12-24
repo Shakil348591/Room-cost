@@ -46,6 +46,13 @@ export default function AuthPage() {
           return;
         }
         if (room.exists()) {
+          if (user.email && !user.email.toLowerCase().endsWith('@roomcost.app')) {
+            try {
+              await roomAuthRequest('/register', { idToken: await user.getIdToken(), roomId: profile.data().roomId });
+            } catch (syncError) {
+              console.warn('[Room Cost] Secure Gmail mapping sync will retry on next login', syncError);
+            }
+          }
           navigate(`/room/${profile.data().roomId}`, { replace: true });
           return;
         }
