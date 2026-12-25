@@ -110,21 +110,31 @@ export default {
         return json({ error: "INVALID_CREDENTIALS" }, 401, cors);
       }
       if (path === "/forgot-info") {
-        const name = String(body.roomName || "").trim();
-        const key = roomKey(name);
-        if (!name || !await rateLimit(env, "forgot-info", clientKey(request, key), 10, 3600)) return json({ error: "NOT_AVAILABLE" }, 429, cors);
-        const account = await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE room_key = ?")
-          .bind(key).first<{ email: string; pending_email: string | null }>();
-        if (!account) return json({ error: "ROOM_NOT_FOUND" }, 404, cors);
+        const identifier = String(body.identifier || "").trim();
+        const isEmail = identifier.includes("@");
+        const key = roomKey(identifier);
+        const clientIdentifier = isEmail ? identifier.toLowerCase() : key;
+        if (!identifier || !await rateLimit(env, "forgot-info", clientKey(request, clientIdentifier), 10, 3600)) return json({ error: "NOT_AVAILABLE" }, 429, cors);
+        const account = isEmail
+          ? await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE lower(email) = ? OR lower(pending_email) = ? LIMIT 1")
+              .bind(identifier.toLowerCase(), identifier.toLowerCase()).first<{ email: string; pending_email: string | null }>()
+          : await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE room_key = ?")
+              .bind(key).first<{ email: string; pending_email: string | null }>();
+        if (!account) return json({ error: "ROOM_OR_GMAIL_NOT_FOUND" }, 404, cors);
         return json({ maskedEmail: maskEmail(account.pending_email || account.email) }, 200, cors);
       }
       if (path === "/forgot") {
-        const name = String(body.roomName || "").trim();
-        const key = roomKey(name);
-        if (!name || !await rateLimit(env, "forgot", clientKey(request, key), 3, 3600)) return json({ error: "TRY_LATER" }, 429, cors);
-        const account = await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE room_key = ?")
-          .bind(key).first<{ email: string; pending_email: string | null }>();
-        if (!account) return json({ error: "ROOM_NOT_FOUND" }, 404, cors);
+        const identifier = String(body.identifier || "").trim();
+        const isEmail = identifier.includes("@");
+        const key = roomKey(identifier);
+        const clientIdentifier = isEmail ? identifier.toLowerCase() : key;
+        if (!identifier || !await rateLimit(env, "forgot", clientKey(request, clientIdentifier), 3, 3600)) return json({ error: "TRY_LATER" }, 429, cors);
+        const account = isEmail
+          ? await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE lower(email) = ? OR lower(pending_email) = ? LIMIT 1")
+              .bind(identifier.toLowerCase(), identifier.toLowerCase()).first<{ email: string; pending_email: string | null }>()
+          : await env.DB.prepare("SELECT email, pending_email FROM room_accounts WHERE room_key = ?")
+              .bind(key).first<{ email: string; pending_email: string | null }>();
+        if (!account) return json({ error: "ROOM_OR_GMAIL_NOT_FOUND" }, 404, cors);
         await firebaseRequest(env, "accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: account.pending_email || account.email });
         return json({ ok: true }, 200, cors);
       }
