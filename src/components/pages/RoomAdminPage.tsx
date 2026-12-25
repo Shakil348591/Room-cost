@@ -21,7 +21,7 @@ export default function RoomAdminPage(){
  useEffect(()=>{if(!roomId)return;return onSnapshot(doc(db,'rooms',roomId),s=>{if(s.exists())setRoom(s.data());else navigate('/',{replace:true})})},[roomId,navigate]);
  useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'members'),s=>setMembers(s.docs.map(d=>({id:d.id,...d.data()} as Member))))},[roomId]);
  useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'expenses'),s=>setCostCount(s.size))},[roomId]);
- useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'transactions'),s=>setPaymentCount(s.docs.filter(d=>d.data().type==='payment').length))},[roomId]);
+ useEffect(()=>{if(!roomId)return;return onSnapshot(collection(db,'rooms',roomId,'transactions'),s=>setPaymentCount(s.size))},[roomId]);
  const verify=async(e:React.FormEvent)=>{e.preventDefault();setError('');if(pin.length<4){setError('Enter a valid Admin Password.');return}try{const r=await getDoc(doc(db,'rooms',roomId));if(!r.exists()||r.data().ownerUid!==auth.currentUser?.uid)throw new Error("Please sign in with this room's owner account.");const secret=await getDoc(doc(db,'roomAdminSecrets',roomId));if(!secret.exists())throw new Error('Admin Password record was not found.');const data=secret.data();const saved=String(data.pinHash||data.adminPinHash||'').trim().toLowerCase();if(!saved||saved!==await hashPin(pin))throw new Error('The Admin Password is incorrect.');setVerified(true)}catch(err){setError(err instanceof Error?err.message:'Verification failed.')}};
 
  const resetMemberForm=()=>{setMemberForm(false);setMemberData({name:'',color:palette[0],phone:'',instagram:'',profileImage:''})};
