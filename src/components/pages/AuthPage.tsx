@@ -259,7 +259,7 @@ export default function AuthPage() {
                 <label>Confirm Admin Password</label><div className="auth-input-wrap"><CheckCircle2 size={17} /><input type={showAdminPassword ? 'text' : 'password'} value={confirmAdminPassword} onChange={e => setConfirmAdminPassword(e.target.value)} placeholder="Re-enter Admin Password" required /></div>
                 <button disabled={busy} className="auth-primary-button">{busy ? <><span className="auth-spinner" /> Creating your Room…</> : <>Create Room <ArrowRight size={17} /></>}</button>
               </form>}
-            </motion.div> : null}
+            </motion.div>}
           </AnimatePresence>
 
           {notice && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="status" className="auth-notice"><CheckCircle2 size={16} />{notice}</motion.p>}
