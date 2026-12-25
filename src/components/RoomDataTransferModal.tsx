@@ -83,26 +83,65 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
     try {
       const roomRef = doc(db, 'rooms', roomId);
       const roomSnap = await getDoc(roomRef);
-      if (!roomSnap.exists() || roomSnap.data().ownerUid !== auth.currentUser?.uid) throw new Error('Only the Room Admin can import data.');
-      if (!auth.currentUser?.uid) throw new Error('Please sign in again before importing.');
-      const targetNames = [...MAIN_COLLECTIONS, 'resetArchives'];
-      const targetSnaps = await Promise.all(targetNames.map(name => getDocs(collection(db, 'rooms', roomId, name))));
-      if (targetSnaps.some(snap => !snap.empty)) throw new Error('This room already contains data. Import is available only in an empty room, so existing records cannot be mixed or duplicated.');
+      const uid = auth.currentUser?.uid;
+      if (!uid) throw new Error('Please sign in again before importing.');
+      if (!roomSnap.exists()) throw new Error('The destination room could not be found. Refresh the page and try again.');
+      const roomData = roomSnap.data();
+      const isRoomMember = Array.isArray(roomData.memberUids) && roomData.memberUids.includes(uid);
+      if (!isRoomMember || roomData.status === 'deactivated' || roomData.status === 'deleted') {
+        throw new Error('Your signed-in account is not an active member or owner of this destination room.');
+      }
+
+      // V3 is a live-data transfer. Check all three destination collections before writing anything.
+      const targetSnaps = await Promise.all(MAIN_COLLECTIONS.map(name => getDocs(collection(db, 'rooms', roomId, name))));
+      const nonEmpty = MAIN_COLLECTIONS.filter((name, index) => !targetSnaps[index].empty);
+      if (nonEmpty.length) {
+        const labels: Record<string, string> = { members: 'members', expenses: 'cost records', transactions: 'payment records' };
+        throw new Error(`Import stopped: this destination room already contains ${nonEmpty.map(name => labels[name]).join(', ')}. Import is allowed only when Members, Costs, and Payments are all empty. No data was imported.`);
+      }
+
       const jobs: Array<{ path: string; id: string; data: any }> = [];
+      const seen = new Set<string>();
       for (const kind of MAIN_COLLECTIONS) {
         for (const item of parsed.collections[kind] || []) {
-          if (!item?.id) throw new Error('The backup contains a record without an ID.');
-          const { id, ...data } = item;
-          jobs.push({ path: kind, id: String(id), data: decode(data) });
+          if (!item?.id) throw new Error(`The backup contains a ${kind} record without an ID.`);
+          const id = String(item.id);
+          const key = `${kind}/${id}`;
+          if (seen.has(key)) throw new Error(`The backup contains a duplicate record ID in ${kind}.`);
+          seen.add(key);
+          const { id: _recordId, ...data } = item;
+          jobs.push({ path: kind, id, data: decode(data) });
         }
       }
-      const archiveJobs: Array<{ id: string; data: any; collections: Record<string, StoredRecord[]> }> = (parsed as any).archives || [];
+
+      // Version 3 intentionally transfers live collections only; never import legacy archives from a v3 payload.
+      const archiveJobs: Array<{ id: string; data: any; collections: Record<string, StoredRecord[]> }> =
+        parsed.version === 3 ? [] : ((parsed as any).archives || []);
       const totalWrites = jobs.length + archiveJobs.reduce((sum, archive) => sum + 1 + ARCHIVE_COLLECTIONS.reduce((n, kind) => n + (archive.collections?.[kind]?.length || 0), 0), 0);
       if (totalWrites > 8000) throw new Error('This backup is too large to import safely in one session.');
-      for (let i = 0; i < jobs.length; i += 400) {
-        const batch = writeBatch(db);
-        jobs.slice(i, i + 400).forEach(job => batch.set(doc(db, 'rooms', roomId, job.path, job.id), job.data));
-        await batch.commit();
+
+      // The temporary room-scoped marker lets Firestore rules distinguish an approved import
+      // from normal writes, including imported expenses whose payer is the shared bazar ID.
+      const transferRef = doc(db, 'rooms', roomId, 'roomTransfers', 'active-v3-import');
+      const existingTransfer = await getDoc(transferRef);
+      if (existingTransfer.exists() && existingTransfer.data().importerUid !== uid) {
+        throw new Error('Another room member is currently importing data. Wait for that import to finish, then try again.');
+      }
+      await setDoc(transferRef, {
+        importerUid: uid,
+        format: 'ROOM_COST_TRANSFER',
+        version: parsed.version,
+        startedAt: Timestamp.now()
+      });
+
+      try {
+        for (let i = 0; i < jobs.length; i += 400) {
+          const batch = writeBatch(db);
+          jobs.slice(i, i + 400).forEach(job => batch.set(doc(db, 'rooms', roomId, job.path, job.id), job.data));
+          await batch.commit();
+        }
+      } catch (writeError) {
+        throw writeError;
       }
       for (const archive of archiveJobs) {
         if (!archive.id) throw new Error('A reset archive in this backup is missing its ID.');
@@ -123,10 +162,31 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
         }
       }
       if (parsed.version === 2 && parsed.room?.settings) await setDoc(roomRef, decode(parsed.room.settings), { merge: true });
+      await setDoc(transferRef, { completedAt: Timestamp.now(), status: 'complete' }, { merge: true });
+      await import('firebase/firestore').then(({ deleteDoc }) => deleteDoc(transferRef));
       setNotice('Import completed. Current live members, costs, and payment history have been restored. Your destination Room Name, Gmail, login password, and Admin Password remain unchanged.');
       setMode('choice'); setPayload('');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Import could not be completed.'); }
-    finally { setBusy(false); }
+    } catch (e) {
+      const firebaseError = e as { code?: string; message?: string };
+      if (firebaseError?.code === 'permission-denied') {
+        setError('Firestore denied one or more import writes. Publish the updated firestore.rules for this project, then retry. The source Room Name and shared bazar payer ID are supported; do not edit the backup text.');
+      } else {
+        setError(e instanceof Error ? e.message : 'Import could not be completed.');
+      }
+    } finally {
+      try {
+        const uid = auth.currentUser?.uid;
+        if (uid) {
+          const transferRef = doc(db, 'rooms', roomId, 'roomTransfers', 'active-v3-import');
+          const transferSnap = await getDoc(transferRef);
+          if (transferSnap.exists() && transferSnap.data().importerUid === uid) {
+            const { deleteDoc } = await import('firebase/firestore');
+            await deleteDoc(transferRef);
+          }
+        }
+      } catch { /* best-effort cleanup; a later attempt by the same owner can replace its marker */ }
+      setBusy(false);
+    }
   };
   const summary = parsed?.summary || {
     members: (parsed?.collections?.members || []).length,
