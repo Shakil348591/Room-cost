@@ -7,6 +7,7 @@ service cloud.firestore {
   function roomIdentity(roomId){return signedIn() && request.auth.uid in roomData(roomId).memberUids;}
   function roomMember(roomId){return roomIdentity(roomId) && roomData(roomId).status != 'deactivated' && roomData(roomId).status != 'deleted';}
   function roomOwner(roomId){return signedIn() && roomData(roomId).ownerUid == request.auth.uid;}
+  function roomImportActive(roomId){return roomMember(roomId) && exists(/databases/$(database)/documents/rooms/$(roomId)/roomTransfers/active-v3-import) && get(/databases/$(database)/documents/rooms/$(roomId)/roomTransfers/active-v3-import).data.importerUid == request.auth.uid;}
   match /usernames/{username}{
    allow read: if signedIn();
    allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
@@ -33,17 +34,28 @@ service cloud.firestore {
    allow delete: if roomOwner(roomId);
    match /members/{memberId}{
     allow read: if roomMember(roomId);
-    allow create,delete: if roomOwner(roomId);
+    allow create: if roomOwner(roomId) || roomImportActive(roomId);
+    allow delete: if roomOwner(roomId);
     allow update: if roomOwner(roomId) || (roomMember(roomId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount']) && request.resource.data.amount is number && request.resource.data.amount >= resource.data.amount);
    }
    match /expenses/{expenseId}{
     allow read: if roomMember(roomId);
-    allow create: if roomMember(roomId) && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.paidBy == request.auth.uid;
+    allow create: if roomMember(roomId) && request.resource.data.amount is number && request.resource.data.amount > 0 && (request.resource.data.paidBy == request.auth.uid || roomImportActive(roomId));
     allow update,delete: if roomOwner(roomId);
    }
    match /transactions/{transactionId}{
     allow read,create: if roomMember(roomId);
     allow update,delete: if roomOwner(roomId);
+   }
+   match /roomTransfers/{transferId}{
+    allow get: if roomMember(roomId);
+    allow list: if false;
+    allow create,update: if transferId == 'active-v3-import'
+      && roomMember(roomId)
+      && request.resource.data.importerUid == request.auth.uid
+      && request.resource.data.format == 'ROOM_COST_TRANSFER'
+      && request.resource.data.version in [1, 2, 3];
+    allow delete: if roomMember(roomId) && resource.data.importerUid == request.auth.uid;
    }
    match /monthlyReports/{monthId}{
     allow read: if roomMember(roomId);
