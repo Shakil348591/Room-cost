@@ -50,8 +50,14 @@ service cloud.firestore {
    match /roomTransfers/{transferId}{
     allow get: if roomMember(roomId);
     allow list: if false;
-    allow create,update: if transferId == 'active-v3-import'
+    allow create: if transferId == 'active-v3-import'
       && roomMember(roomId)
+      && request.resource.data.importerUid == request.auth.uid
+      && request.resource.data.format == 'ROOM_COST_TRANSFER'
+      && request.resource.data.version in [1, 2, 3];
+    allow update: if transferId == 'active-v3-import'
+      && roomMember(roomId)
+      && resource.data.importerUid == request.auth.uid
       && request.resource.data.importerUid == request.auth.uid
       && request.resource.data.format == 'ROOM_COST_TRANSFER'
       && request.resource.data.version in [1, 2, 3];
