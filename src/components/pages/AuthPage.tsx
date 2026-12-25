@@ -132,7 +132,12 @@ export default function AuthPage() {
   const handleEmailLogin = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
-      const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), loginPassword);
+      const identifier = email.trim();
+      if (!identifier) throw new Error('Enter your Room Name or Gmail address.');
+      const loginEmail = identifier.includes('@')
+        ? identifier.toLowerCase()
+        : (await roomAuthRequest<{ email: string }>('/login', { roomName: identifier, password: loginPassword })).email;
+      const credential = await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
       if (credential.user.uid === MASTER_ADMIN_UID) {
         navigate('/master-admin', { replace: true });
         return;
@@ -226,28 +231,19 @@ export default function AuthPage() {
 
   return <main className="auth-shell">
     <div className="auth-ambient auth-ambient-one" /><div className="auth-ambient auth-ambient-two" /><div className="auth-grid" />
-    <div className="auth-layout">
-      <motion.section className="auth-story" initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .75, ease: 'easeOut' }}>
-        <div className="auth-brand"><div className="auth-brand-icon"><Home size={22} /></div><span>ROOM<span className="auth-brand-accent">COST</span></span></div>
-        <div className="auth-story-copy"><div className="auth-eyebrow"><Sparkles size={14} /> SMARTER SHARED LIVING</div><h1>Everything your room needs.<br /><span>All in one place.</span></h1><p>Keep your shared expenses clear, your people connected, and every detail beautifully organized.</p></div>
-        <div className="auth-feature-list"><div><span className="auth-feature-icon"><ShieldCheck size={17} /></span><span><b>Secure by design</b><small>Your account stays protected</small></span></div><div><span className="auth-feature-icon"><UserRound size={17} /></span><span><b>Made for your room</b><small>One shared space for everyone</small></span></div></div>
-        <div className="auth-orbital-art" aria-hidden="true"><div className="auth-orbit auth-orbit-a" /><div className="auth-orbit auth-orbit-b" /><div className="auth-art-core"><Home size={38} /></div><span className="auth-art-dot auth-dot-a" /><span className="auth-art-dot auth-dot-b" /><span className="auth-art-dot auth-dot-c" /></div>
-        <div className="auth-story-footer">A calmer way to manage shared living.</div>
-      </motion.section>
-
+    <div className="auth-layout auth-layout-simple">
       <motion.section className="auth-card-wrap" initial={{ opacity: 0, y: 24, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .65, delay: .12, ease: 'easeOut' }}>
         <div className="auth-card">
-          <div className="auth-card-top"><span className="auth-card-kicker">YOUR PERSONAL SPACE</span><span className="auth-live-dot"><i /> SECURE ACCESS</span></div>
-          <div className="auth-heading"><div className="auth-heading-icon"><LockKeyhole size={21} /></div><div><h2>{mode === 'login' ? 'Welcome back' : googleUser ? 'Create your Room' : 'Get started'}</h2><p>{mode === 'login' ? 'Sign in to continue to your space.' : googleUser ? 'Just a few details to set up your space.' : 'Choose your Google account to begin.'}</p></div></div>
+            <div className="auth-heading"><div className="auth-heading-icon"><LockKeyhole size={21} /></div><div><h2>{mode === 'login' ? 'Welcome back' : googleUser ? 'Create your Room' : 'Get started'}</h2><p>{mode === 'login' ? 'Sign in to continue to your space.' : googleUser ? 'Just a few details to set up your space.' : 'Choose your Google account to begin.'}</p></div></div>
 
           <div className="auth-tabs"><button type="button" onClick={() => switchMode('login')} className={mode === 'login' ? 'active' : ''}>Log in</button><button type="button" onClick={() => switchMode('create')} className={mode === 'create' ? 'active' : ''}>Create account</button></div>
 
           <AnimatePresence mode="wait">
             {mode === 'login' ? <motion.div key="login" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .2 }}>
               <button type="button" onClick={handleGoogle} disabled={busy} className="auth-google-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.17 7.14-17.56Z" /><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" /></svg><span>Continue with Google</span><ArrowRight size={17} /></button>
-              <div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
+              <div className="auth-divider"><span>OR USE ROOM NAME OR GMAIL</span></div>
               <form onSubmit={handleEmailLogin} className="auth-form">
-                <label>Email address</label><div className="auth-input-wrap"><Mail size={17} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@gmail.com" required /></div>
+                <label>Room Name or Gmail</label><div className="auth-input-wrap"><Mail size={17} /><input type="text" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" placeholder="Enter Room Name or Gmail" required /></div>
                 <label>Password</label><div className="auth-input-wrap"><KeyRound size={17} /><input type={showPassword ? 'text' : 'password'} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" placeholder="Enter your password" required /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
                 <div className="auth-forgot-row"><Link to="/forgot-password">Forgot password?</Link></div>
                 <button disabled={busy} className="auth-primary-button">{busy ? <><span className="auth-spinner" /> Signing in…</> : <>Sign in securely <ArrowRight size={17} /></>}</button>
@@ -267,9 +263,7 @@ export default function AuthPage() {
 
           {notice && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="status" className="auth-notice"><CheckCircle2 size={16} />{notice}</motion.p>}
           {error && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="alert" className="auth-error">{error}</motion.p>}
-          <div className="auth-card-footer"><ShieldCheck size={14} /><span>Your information is encrypted and protected.</span></div>
         </div>
-        <p className="auth-legal">By continuing, you agree to use Room Cost responsibly.</p>
       </motion.section>
     </div>
   </main>;
