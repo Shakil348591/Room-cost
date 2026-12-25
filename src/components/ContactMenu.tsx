@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import ResetDownloadModal from '@/components/ResetDownloadModal';
 
 type Props = { roomId?: string; roomName?: string; members?: any[]; expenses?: any[] };
-export default function ContactMenu({ roomId='', roomName='Room', members=[], expenses=[], onDownloadClick }: Props) {
+export default function ContactMenu({ roomId='', roomName='Room', members=[], expenses=[] }: Props) {
   const [isOpen,setIsOpen]=useState(false); const [view,setView]=useState<'menu'|'members'>('menu'); const [downloadOpen,setDownloadOpen]=useState(false); const [transferOpen,setTransferOpen]=useState(false); const navigate=useNavigate();
   useEffect(()=>{const close=()=>{setIsOpen(false);setView('menu')};window.addEventListener('room-cost:close-more',close);return()=>window.removeEventListener('room-cost:close-more',close)},[]);
   useEffect(()=>{if(!isOpen)return;const y=window.scrollY;const body=document.body;const html=document.documentElement;const old={position:body.style.position,top:body.style.top,left:body.style.left,right:body.style.right,width:body.style.width,overflow:body.style.overflow,htmlOverflow:html.style.overflow};body.style.position='fixed';body.style.top=`-${y}px`;body.style.left='0';body.style.right='0';body.style.width='100%';body.style.overflow='hidden';html.style.overflow='hidden';return()=>{Object.assign(body.style,{position:old.position,top:old.top,left:old.left,right:old.right,width:old.width,overflow:old.overflow});html.style.overflow=old.htmlOverflow;window.scrollTo(0,y)}},[isOpen]);
