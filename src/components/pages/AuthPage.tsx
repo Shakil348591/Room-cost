@@ -161,7 +161,8 @@ export default function AuthPage() {
     if (adminPassword.length < 6) { setError('Admin Password must be at least 6 characters.'); return; }
     if (adminPassword !== confirmAdminPassword) { setError('Admin Password and Confirm Admin Password do not match.'); return; }
     if (!isRoomAuthBackendConfigured()) { setError('Room Auth service is not connected. Please try again later.'); return; }
-    const googleEmail = googleUser.email;\n    if (!googleEmail || !/^[^\\s@]+@gmail\\.com$/i.test(googleEmail)) {
+    const googleEmail = googleUser.email;
+    if (!googleEmail || !/^[^\\s@]+@gmail\\.com$/i.test(googleEmail)) {
       setError('Please choose a Google account with a Gmail address.'); return;
     }
     setBusy(true);
