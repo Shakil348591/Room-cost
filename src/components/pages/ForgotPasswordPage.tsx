@@ -41,7 +41,11 @@ export default function ForgotPasswordPage() {
       {maskedEmail && <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Registered Gmail</p>
         <p className="mt-1 break-all font-bold text-slate-800">{maskedEmail}</p>
-        {!sent ? <button onClick={sendLink} disabled={busy} className="mt-4 w-full rounded-xl bg-green-600 py-3 font-bold text-white disabled:opacity-60">{busy ? 'Sending…' : 'Send Reset Link to This Email'}</button> : <p role="status" className="mt-3 text-sm font-semibold text-green-700">Password reset link has been sent to your registered Gmail address. Please check your inbox and Spam folder.</p>}
+        {!sent ? <button onClick={sendLink} disabled={busy} className="mt-4 w-full rounded-xl bg-green-600 py-3 font-bold text-white disabled:opacity-60">{busy ? 'Sending…' : 'Send Reset Link to This Email'}</button> : <div role="status" className="mt-3 space-y-3">
+        <p className="text-sm font-semibold text-green-700">Password reset link has been sent to your registered Gmail address.</p>
+        <p className="text-sm text-slate-600">Please check your Spam folder in Gmail if you don't see the password reset email in your Inbox.</p>
+        <a href="https://mail.google.com/mail/u/0/#spam" target="_blank" rel="noopener noreferrer" className="block w-full rounded-xl border border-blue-200 bg-white py-3 text-center font-bold text-blue-700 hover:bg-blue-50">Open Spam Folder in Gmail</a>
+      </div>}
       </div>}
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <p className="mt-6 text-center text-sm"><Link to="/" className="font-semibold text-blue-700 underline">← Back to Login</Link></p>
