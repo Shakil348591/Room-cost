@@ -138,3 +138,28 @@
 @media(max-width:850px){.auth-layout{grid-template-columns:1fr;max-width:490px;gap:25px}.auth-story{min-height:0;padding:0}.auth-story-copy{margin-top:32px}.auth-story-copy h1{font-size:38px}.auth-story-copy p{font-size:13px}.auth-feature-list{display:none}.auth-orbital-art{display:none}.auth-story-footer{display:none}.auth-card{padding:25px}.auth-story-copy{margin-bottom:0}}
 @media(max-width:480px){.auth-shell{padding:20px 13px 28px;align-items:flex-start}.auth-layout{gap:22px}.auth-story-copy{margin-top:23px}.auth-story-copy h1{margin:17px 0 10px;font-size:32px}.auth-story-copy p{font-size:12px;line-height:1.65}.auth-card{padding:21px 17px;border-radius:23px}.auth-heading{margin:21px 0 18px}.auth-heading h2{font-size:21px}.auth-create-form{gap:6px}.auth-google-selected b{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.auth-ambient,.auth-orbit,.auth-art-core,.auth-live-dot i,.auth-spinner,.auth-loader-orbit{animation:none!important}.auth-google-button,.auth-primary-button{transition:none}}
+
+
+/* Friendly, low-pressure authentication refresh */
+.auth-shell{background:radial-gradient(ellipse at 12% 8%,#e8f2ff 0%,transparent 42%),radial-gradient(ellipse at 92% 88%,#f1edff 0%,transparent 38%),linear-gradient(135deg,#f7f9fc,#eef3f9 58%,#f8faff);color:#243247}
+.auth-grid{opacity:.22;background-image:linear-gradient(#9bb1cc18 1px,transparent 1px),linear-gradient(90deg,#9bb1cc18 1px,transparent 1px)}
+.auth-ambient{opacity:.13;filter:blur(105px)}
+.auth-ambient-one{background:#8bb9ee}.auth-ambient-two{background:#b5a5e8}
+.auth-brand{color:#25364d}.auth-brand-icon{border:1px solid #dce6f2;background:#fff;color:#527cae;box-shadow:0 5px 18px #263b5510}.auth-brand-accent{color:#5486bf}
+.auth-eyebrow{border-color:#d6e5f6;background:#edf5ff;color:#557ca9}
+.auth-story-copy h1{color:#24364d}.auth-story-copy h1 span{background:linear-gradient(100deg,#477eae,#7b75b8);-webkit-background-clip:text;background-clip:text;color:transparent}.auth-story-copy p{color:#64748b}
+.auth-feature-icon{border-color:#dce7f3;background:#fff;color:#5e8ab8}.auth-feature-list b{color:#34465e}.auth-feature-list small{color:#8290a4}.auth-story-footer{color:#8794a7}
+.auth-orbit{border-color:#9bb9dc55}.auth-orbit-b{border-color:#b6a8dc66}.auth-art-core{border-color:#b8cce3;background:linear-gradient(145deg,#fff,#eaf2fc);color:#6085b0;box-shadow:0 12px 38px #668bb51a,inset 0 1px #fff}
+.auth-card{border:1px solid #e1e8f0;background:rgba(255,255,255,.94);box-shadow:0 18px 55px #29415e14,inset 0 1px #fff;backdrop-filter:blur(18px)}.auth-card:before{background:linear-gradient(90deg,transparent,#b9d1eb,transparent)}
+.auth-card-kicker{color:#8796a9}.auth-live-dot{color:#74869b}.auth-live-dot i{background:#48b88d;box-shadow:0 0 9px #48b88d55}
+.auth-heading-icon{border-color:#dce8f5;background:#f0f6fd;color:#5b83b0}.auth-heading h2{color:#26384f}.auth-heading p{color:#78879a}
+.auth-tabs{border:1px solid #e7edf4;background:#f3f6fa}.auth-tabs button{color:#77869a}.auth-tabs button.active{background:#fff;color:#345d87;box-shadow:0 2px 8px #344b6414;border:1px solid #e2eaf3}
+.auth-google-button{border:1px solid #dce4ed;background:#fff;color:#344256;box-shadow:0 3px 12px #263b5510}.auth-google-button:hover{box-shadow:0 7px 18px #263b5517}.auth-divider{color:#9aa6b5}.auth-divider:before,.auth-divider:after{background:#e5ebf2}
+.auth-form label{color:#52647b}.auth-input-wrap{border:1px solid #dfe6ee;background:#fbfcfe;color:#8193a9}.auth-input-wrap:focus-within{border-color:#91b4d9;box-shadow:0 0 0 3px #8eb5df20}.auth-input-wrap input{color:#293b52}.auth-input-wrap input::placeholder{color:#a3afbd}.auth-input-wrap button{color:#8292a6}
+.auth-forgot-row a{color:#557fab}.auth-primary-button{background:linear-gradient(105deg,#5d91c2,#779fc7);color:#fff;box-shadow:0 6px 16px #5b8bb522}.auth-primary-button:hover{filter:brightness(1.04)}
+.auth-google-hint{color:#8593a5}.auth-google-selected{border-color:#dce8f4;background:#f5f9fd}.auth-google-avatar{background:linear-gradient(140deg,#dcecff,#e9e5fb);color:#3e5d80}.auth-google-selected small{color:#8293a8}.auth-google-selected b{color:#34465c}.auth-google-selected button{color:#527da8}
+.auth-notice{border-color:#cce9dc;background:#f0faf5;color:#34795b}.auth-error{border-color:#f1d5d5;background:#fff6f6;color:#a34d4d}.auth-card-footer{border-color:#edf0f4;color:#8996a7}.auth-card-footer svg{color:#7299bf}.auth-legal{color:#8794a5}
+.auth-loader{color:#63758b}.auth-loader-orbit{border-color:#dce5ef;border-top-color:#648db7}
+.auth-google-preparing{display:flex;min-height:220px;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 12px;text-align:center;color:#3d536d}.auth-google-preparing strong{font-size:14px;font-weight:750}.auth-google-preparing small{font-size:11px;color:#8291a3}.auth-preparing-spinner{width:38px;height:38px;border:3px solid #e4edf6;border-top-color:#6b94bd;border-right-color:#9bb5d2;border-radius:50%;animation:auth-spin .85s linear infinite}
+@media(max-width:850px){.auth-story-copy h1{color:#26394f}}
+@media(prefers-reduced-motion:reduce){.auth-preparing-spinner{animation:none!important}}
