@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { collection, doc, getDoc, getDocs, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { ArrowLeft, CheckCircle2, Clipboard, Download, Loader2, Upload, X } from 'lucide-react';
 
@@ -162,8 +162,6 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
         }
       }
       if (parsed.version === 2 && parsed.room?.settings) await setDoc(roomRef, decode(parsed.room.settings), { merge: true });
-      await setDoc(transferRef, { completedAt: Timestamp.now(), status: 'complete' }, { merge: true });
-      await import('firebase/firestore').then(({ deleteDoc }) => deleteDoc(transferRef));
       setNotice('Import completed. Current live members, costs, and payment history have been restored. Your destination Room Name, Gmail, login password, and Admin Password remain unchanged.');
       setMode('choice'); setPayload('');
     } catch (e) {
@@ -180,7 +178,6 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
           const transferRef = doc(db, 'rooms', roomId, 'roomTransfers', 'active-v3-import');
           const transferSnap = await getDoc(transferRef);
           if (transferSnap.exists() && transferSnap.data().importerUid === uid) {
-            const { deleteDoc } = await import('firebase/firestore');
             await deleteDoc(transferRef);
           }
         }
