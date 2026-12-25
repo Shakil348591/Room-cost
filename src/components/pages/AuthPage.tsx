@@ -232,6 +232,7 @@ export default function AuthPage() {
   return <main className="auth-shell">
     <div className="auth-ambient auth-ambient-one" /><div className="auth-ambient auth-ambient-two" /><div className="auth-grid" />
     <div className="auth-layout auth-layout-simple">
+      <div className="auth-brand auth-brand-simple"><div className="auth-brand-icon"><Home size={22} /></div><span>ROOM<span className="auth-brand-accent">COST</span></span></div>
       <motion.section className="auth-card-wrap" initial={{ opacity: 0, y: 24, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .65, delay: .12, ease: 'easeOut' }}>
         <div className="auth-card">
             <div className="auth-heading"><div className="auth-heading-icon"><LockKeyhole size={21} /></div><div><h2>{mode === 'login' ? 'Welcome back' : googleUser ? 'Create your Room' : 'Get started'}</h2><p>{mode === 'login' ? 'Sign in to continue to your space.' : googleUser ? 'Just a few details to set up your space.' : 'Choose your Google account to begin.'}</p></div></div>
