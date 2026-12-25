@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_ROOM_AUTH_API || "").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_ROOM_AUTH_API || "https://room-cost-auth.shakilofficial348.workers.dev").replace(/\/$/, "");
 
 export class RoomAuthApiError extends Error {
   status: number;
