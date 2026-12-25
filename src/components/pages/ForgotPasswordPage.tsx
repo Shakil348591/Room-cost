@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { roomAuthRequest } from '@/lib/roomAuthApi';
 
 export default function ForgotPasswordPage() {
-  const [roomName, setRoomName] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [maskedEmail, setMaskedEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     setBusy(true); setError(''); setMaskedEmail(''); setSent(false);
     try {
-      const result = await roomAuthRequest<{ maskedEmail: string }>('/forgot-info', { roomName });
+      const result = await roomAuthRequest<{ maskedEmail: string }>('/forgot-info', { identifier });
       setMaskedEmail(result.maskedEmail);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Room not found. Please check the Room Name.');
@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
   const sendLink = async () => {
     setBusy(true); setError('');
     try {
-      await roomAuthRequest('/forgot', { roomName });
+      await roomAuthRequest('/forgot', { identifier });
       setSent(true);
     } catch {
       setError('Could not send the reset link. Please try again later.');
@@ -32,10 +32,10 @@ export default function ForgotPasswordPage() {
 
   return <main className="flex min-h-screen items-center justify-center bg-blue-100 px-4 py-10 text-slate-800">
     <section className="w-full max-w-md rounded-3xl border border-white/80 bg-white/90 p-7 shadow-xl">
-      <div className="mb-5 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🔐</div><h1 className="text-2xl font-bold">Forgot Password</h1><p className="mt-2 text-sm text-slate-500">Enter your Room Name. A password reset link will be sent to your registered Gmail address.</p></div>
+      <div className="mb-5 text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🔐</div><h1 className="text-2xl font-bold">Forgot Password</h1><p className="mt-2 text-sm text-slate-500">Enter your Room Name or Gmail. A password reset link will be sent to the registered Gmail address.</p></div>
       <form onSubmit={findEmail} className="space-y-3">
-        <label className="block text-sm font-semibold">Room Name</label>
-        <input value={roomName} onChange={e=>{setRoomName(e.target.value);setMaskedEmail('');setSent(false)}} required className="w-full rounded-xl border border-slate-200 p-3" placeholder="Enter Room Name"/>
+        <label className="block text-sm font-semibold">Room Name or Gmail</label>
+        <input value={identifier} onChange={e=>{setIdentifier(e.target.value);setMaskedEmail('');setSent(false)}} required className="w-full rounded-xl border border-slate-200 p-3" placeholder="Enter Room Name or Gmail"/>
         <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3 font-bold text-white disabled:opacity-60">{busy ? 'Please wait…' : 'Find Registered Gmail'}</button>
       </form>
       {maskedEmail && <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4">
