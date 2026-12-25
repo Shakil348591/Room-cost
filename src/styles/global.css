@@ -163,3 +163,12 @@
 .auth-google-preparing{display:flex;min-height:220px;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 12px;text-align:center;color:#3d536d}.auth-google-preparing strong{font-size:14px;font-weight:750}.auth-google-preparing small{font-size:11px;color:#8291a3}.auth-preparing-spinner{width:38px;height:38px;border:3px solid #e4edf6;border-top-color:#6b94bd;border-right-color:#9bb5d2;border-radius:50%;animation:auth-spin .85s linear infinite}
 @media(max-width:850px){.auth-story-copy h1{color:#26394f}}
 @media(prefers-reduced-motion:reduce){.auth-preparing-spinner{animation:none!important}}
+
+
+/* Simple, welcoming sign-in layout */
+.auth-layout-simple{width:min(480px,100%);grid-template-columns:minmax(0,1fr);gap:0}
+.auth-layout-simple .auth-card-wrap{width:100%}
+.auth-layout-simple .auth-card{padding:30px}
+.auth-layout-simple .auth-card-top,.auth-layout-simple .auth-card-footer,.auth-layout-simple .auth-legal{display:none}
+.auth-layout-simple .auth-heading{margin-top:4px}
+@media(max-width:480px){.auth-layout-simple .auth-card{padding:23px 18px}}
