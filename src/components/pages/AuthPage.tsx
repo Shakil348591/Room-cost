@@ -1,34 +1,54 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { isRoomAuthBackendConfigured, roomAuthRequest, RoomAuthApiError } from '@/lib/roomAuthApi';
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { motion, AnimatePresence } from 'framer-motion';
+import { isRoomAuthBackendConfigured, roomAuthRequest } from '@/lib/roomAuthApi';
+import {
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  linkWithCredential,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  type User,
+} from 'firebase/auth';
 import { collection, doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck, Sparkles, UserRound, Home } from 'lucide-react';
 
-// Room name is the account ID. Keep it predictable for both create and login.
-const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
-const emailForRoom = (name: string) => `room-${roomKeyFor(name)}@roomcost.app`;
-const MASTER_ADMIN_EMAIL = 'shakilofficial348@gmail.com';
 const MASTER_ADMIN_UID = 'R7j9ckqQnYNQWFJI4ZvxOLGiQio2';
-const hashPin = async (pin: string) => {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\\s+/g, '-');
+const hashSecret = async (value: string) => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+};
+const googleProvider = () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
 };
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'create'>('login');
   const [checkingSession, setCheckingSession] = useState(true);
+  const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [roomName, setRoomName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [adminPin, setAdminPin] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [roomDeactivated, setRoomDeactivated] = useState(false);
   const navigate = useNavigate();
 
-  // Firebase Web Auth uses browser-local persistence by default. Restore the
-  // signed-in Room on page reload/reopen instead of showing the Login screen.
   useEffect(() => onAuthStateChanged(auth, async (user) => {
     if (!user) { setCheckingSession(false); return; }
     try {
@@ -38,7 +58,8 @@ export default function AuthPage() {
       }
       const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
       if (profile.exists()) {
-        const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
+        const roomId = String(profile.data().roomId || '');
+        const room = await getDoc(doc(db, 'rooms', roomId));
         if (room.exists() && (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
           setRoomDeactivated(true);
@@ -46,14 +67,11 @@ export default function AuthPage() {
           return;
         }
         if (room.exists()) {
-          if (user.email && !user.email.toLowerCase().endsWith('@roomcost.app')) {
-            try {
-              await roomAuthRequest('/register', { idToken: await user.getIdToken(), roomId: profile.data().roomId });
-            } catch (syncError) {
-              console.warn('[Room Cost] Secure Gmail mapping sync will retry on next login', syncError);
-            }
+          if (user.email) {
+            try { await roomAuthRequest('/register', { idToken: await user.getIdToken(), roomId }); }
+            catch (syncError) { console.warn('[Room Cost] Secure Gmail mapping sync will retry later', syncError); }
           }
-          navigate(`/room/${profile.data().roomId}`, { replace: true });
+          navigate(`/room/${roomId}`, { replace: true });
           return;
         }
       }
@@ -63,187 +81,192 @@ export default function AuthPage() {
     setCheckingSession(false);
   }), [navigate]);
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError('');
-    setRoomDeactivated(false);
-    const cleanName = roomName.trim().replace(/\s+/g, ' ');
-    if (mode === 'login' && cleanName.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()) {
-      if (!password) { setError('Enter the Master Admin password.'); return; }
-      setBusy(true);
-      try {
-        const credential = await signInWithEmailAndPassword(auth, MASTER_ADMIN_EMAIL, password);
-        if (credential.user.uid !== MASTER_ADMIN_UID) {
-          await signOut(auth);
-          setError('This account is not the Master Admin account.');
-          return;
-        }
-        navigate('/master-admin', { replace: true });
-      } catch (err) {
-        const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
-        setError(code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' ? 'The Master Admin email or password is incorrect.' : (err instanceof Error ? err.message : 'Master Admin login failed.'));
-      } finally { setBusy(false); }
-      return;
+  const openRoomForUser = async (user: User) => {
+    if (user.uid === MASTER_ADMIN_UID) {
+      navigate('/master-admin', { replace: true });
+      return true;
     }
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
-      setError('Room Name must be 3–40 characters and may contain letters, numbers, spaces, hyphens, and underscores.');
-      return;
+    const profile = await getDoc(doc(db, 'roomProfiles', user.uid));
+    if (!profile.exists()) return false;
+    const roomId = String(profile.data().roomId || '');
+    const room = await getDoc(doc(db, 'rooms', roomId));
+    if (!room.exists() || room.data().status === 'deleted' || room.data().status === 'deactivated') {
+      await signOut(auth);
+      setRoomDeactivated(true);
+      return true;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
+    if (user.email) {
+      try { await roomAuthRequest('/register', { idToken: await user.getIdToken(), roomId }); }
+      catch (syncError) { console.warn('[Room Cost] Secure Gmail mapping sync will retry later', syncError); }
     }
-    if (mode === 'create' && !/^[^\s@]+@gmail\.com$/i.test(email.trim())) {
-      setError('Please enter a valid Gmail address.');
-      return;
-    }
-    if (mode === 'create' && !isRoomAuthBackendConfigured()) {
-      setError('Room Auth Backend is not connected. Deploy the Cloudflare Worker and add the ROOM_AUTH_API variable in GitHub.');
-      return;
-    }
-    if (mode === 'create' && !/^\d{4}$/.test(adminPin)) {
-      setError('Admin PIN must contain exactly 4 digits.');
-      return;
-    }
+    navigate(`/room/${roomId}`, { replace: true });
+    return true;
+  };
 
-    setBusy(true);
-    let authAccountCreated = false;
-    let roomDataSaved = false;
+  const handleGoogle = async () => {
+    setBusy(true); setError(''); setNotice('');
     try {
-      if (mode === 'login') {
-        let credential;
-        try {
-          const loginResult = await roomAuthRequest<{ email: string }>('/login', { roomName: cleanName, password });
-          credential = await signInWithEmailAndPassword(auth, loginResult.email, password);
-        } catch (backendError) {
-          // Keep rooms created before this update working with their old synthetic Firebase email.
-          if (backendError instanceof RoomAuthApiError && backendError.status !== 401 && backendError.status !== 0) throw backendError;
-          credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
+      const credential = await signInWithPopup(auth, googleProvider());
+      const existingRoom = await openRoomForUser(credential.user);
+      if (!existingRoom) {
+        if (mode === 'login') {
+          setMode('create');
+          setGoogleUser(credential.user);
+          setNotice('Google account connected. Complete the Room details below to create your Room.');
+        } else {
+          setGoogleUser(credential.user);
+          setNotice('Google account selected. Complete the details to create your Room.');
         }
-        const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
-        if (!profile.exists()) throw new Error('No profile was found for this Room Name. Please check it and try again.');
-        const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
-        if (!room.exists() || (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
-          await signOut(auth);
-          setRoomDeactivated(true);
-          return;
-        }
-        navigate(`/room/${profile.data().roomId}`, { replace: true });
+      }
+    } catch (err) {
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      if (code === 'auth/account-exists-with-different-credential') {
+        setError('This Gmail already has a password account. Sign in with Gmail and Password first, then contact support to link Google securely.');
+      } else if (code === 'auth/popup-closed-by-user') {
+        setError('Google sign-in was cancelled. Please try again.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
+      }
+    } finally { setBusy(false); }
+  };
+
+  const handleEmailLogin = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), loginPassword);
+      if (credential.user.uid === MASTER_ADMIN_UID) {
+        navigate('/master-admin', { replace: true });
         return;
       }
+      const opened = await openRoomForUser(credential.user);
+      if (!opened) {
+        await signOut(auth);
+        setError('No Room is linked to this Gmail address. Choose Create Account to make a new Room.');
+      }
+    } catch (err) {
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      setError(code.startsWith('auth/') ? 'The Gmail address or password is incorrect.' : (err instanceof Error ? err.message : 'Login failed. Please try again.'));
+    } finally { setBusy(false); }
+  };
 
+  const handleCreateRoom = async (event: React.FormEvent) => {
+    event.preventDefault(); setError(''); setNotice('');
+    const cleanName = roomName.trim().replace(/\\s+/g, ' ');
+    if (!googleUser) { setError('Select your Google account first.'); return; }
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
+      setError('Room Name must be 3–40 characters and may contain letters, numbers, spaces, hyphens, and underscores.'); return;
+    }
+    if (password.length < 6) { setError('Room Password must be at least 6 characters.'); return; }
+    if (password !== confirmPassword) { setError('Room Password and Confirm Room Password do not match.'); return; }
+    if (adminPassword.length < 6) { setError('Admin Password must be at least 6 characters.'); return; }
+    if (adminPassword !== confirmAdminPassword) { setError('Admin Password and Confirm Admin Password do not match.'); return; }
+    if (!isRoomAuthBackendConfigured()) { setError('Room Auth service is not connected. Please try again later.'); return; }
+    if (!googleUser.email || !/^[^\\s@]+@gmail\\.com$/i.test(googleUser.email)) {
+      setError('Please choose a Google account with a Gmail address.'); return;
+    }
+    setBusy(true);
+    try {
       const availability = await roomAuthRequest<{ available: boolean }>('/check-room', { roomName: cleanName });
-      if (!availability.available) throw new Error('This Room Name is already registered. Please choose another Room Name.');
-      const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-      authAccountCreated = true;
+      if (!availability.available) throw new Error('This Room Name is already in use. Please choose another one.');
+      const hasPasswordProvider = googleUser.providerData.some((item) => item.providerId === 'password');
+      if (hasPasswordProvider) {
+        await updatePassword(googleUser, password);
+      } else {
+        await linkWithCredential(googleUser, EmailAuthProvider.credential(googleUser.email, password));
+      }
       const roomId = doc(collection(db, 'rooms')).id;
-      const pinHash = await hashPin(adminPin);
-
+      const adminHash = await hashSecret(adminPassword);
       await runTransaction(db, async (tx) => {
         tx.set(doc(db, 'rooms', roomId), {
           name: cleanName,
           roomKey: roomKeyFor(cleanName),
-          ownerUid: credential.user.uid,
-          memberUids: [credential.user.uid],
+          ownerUid: googleUser.uid,
+          memberUids: [googleUser.uid],
           createdAt: serverTimestamp(),
           status: 'active',
         });
-        tx.set(doc(db, 'roomProfiles', credential.user.uid), {
+        tx.set(doc(db, 'roomProfiles', googleUser.uid), {
           roomId,
           roomName: cleanName,
           role: 'owner',
           createdAt: serverTimestamp(),
         });
-        tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash });
+        tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash: adminHash, adminPasswordHash: adminHash });
       });
-
-      roomDataSaved = true;
-      await roomAuthRequest('/register', { idToken: await credential.user.getIdToken(), roomId });
+      await roomAuthRequest('/register', { idToken: await googleUser.getIdToken(true), roomId });
       navigate(`/room/${roomId}`, { replace: true });
     } catch (err) {
       console.error('[Room Cost] Room creation failed', err);
-      const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
-      const message = err instanceof Error ? err.message : '';
-      if (code === 'auth/operation-not-allowed') {
-        setError('Email/Password sign-in is disabled in Firebase. Enable it under Firebase Console → Authentication → Sign-in method.');
-      } else if (code === 'auth/email-already-in-use') {
-        setError('This Gmail address is already registered in Firebase Authentication. Please sign in or use another Gmail address.');
-      } else if (code === 'functions/unauthenticated') {
-        setError('The Master Admin username or password is incorrect.');
-      } else if (code === 'functions/unavailable' || code === 'functions/not-found') {
-        setError('The Master Admin backend has not been deployed to Firebase yet.');
-      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-        setError('The Room Name or Password is incorrect.');
-      } else if (code === 'auth/weak-password') {
-        setError('Use a password with at least 6 characters.');
-      } else if (code === 'permission-denied' || message.toLowerCase().includes('insufficient permissions')) {
-        setError('Firebase Firestore permission denied. Please check that the Firestore security rules are published.');
-      } else if (code === 'auth/configuration-not-found') {
-        setError(`Firebase Auth configuration is still unavailable for this request (${code})। Project: ${auth.app.options.projectId || 'unknown'}। Firebase Console में Authentication provider enabled होने के बावजूद यह error आ रहा है। Do not repeatedly create new Rooms. Keep these error details for support.`);
-      } else if (code.startsWith('auth/')) {
-        setError(`Firebase Authentication Error (${code}): ${message || 'No additional details'}`);
-      } else if (authAccountCreated && roomDataSaved) {
-        setError(`The Room was created in Firestore, but its secure login mapping could not be saved. ${message || 'Backend/D1 setup जाँचें।'} Do not try to create the Room again yet.`);
-      } else if (authAccountCreated) {
-        setError(`The Firebase account was created, but the Room data could not be saved to Firestore. ${code ? `(${code}) ` : ''}${message || 'Firestore Rules जाँचें।'} कृपया Do not try to create the Room again yet.`);
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      const message = err instanceof Error ? err.message : 'Could not create the Room.';
+      if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+        setError('This Gmail is already connected to another sign-in account. Sign in to that account first.');
+      } else if (code === 'permission-denied' || message.toLowerCase().includes('permission')) {
+        setError('Firebase denied the Room creation. Please check the Firestore security rules.');
+      } else if (message.includes('already in use')) {
+        setError(message);
       } else {
-        setError(`${code ? `(${code}) ` : ''}${message || 'Could not create the Room. Please check Firebase Firestore and security rules.'}`);
+        setError(`Room creation could not be completed: ${message}`);
       }
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
 
-  if (checkingSession) return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 text-slate-700"><p className="rounded-2xl bg-white px-6 py-4 shadow">Restoring your saved Room…</p></main>;
+  const switchMode = (next: 'login' | 'create') => {
+    setMode(next); setError(''); setNotice('');
+    if (next === 'login') setGoogleUser(null);
+  };
 
-  if (roomDeactivated) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white">
-    <section role="alertdialog" aria-modal="true" aria-labelledby="deactivated-title" className="w-full max-w-md overflow-hidden rounded-3xl border border-red-200/20 bg-white text-center text-slate-800 shadow-2xl">
-      <div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white">
-        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl shadow-inner">!</div>
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Access restricted</p>
-        <h1 id="deactivated-title" className="mt-2 text-2xl font-extrabold">Room Deactivated</h1>
-      </div>
-      <div className="px-6 py-7">
-        <div className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-5">
-          <p className="text-lg font-bold leading-relaxed text-red-800">Your room is deactivated for security reason.</p>
-          <p className="mt-2 text-sm text-red-700">Please contact developer.</p>
+  if (checkingSession) return <main className="auth-shell"><div className="auth-loader"><div className="auth-loader-orbit" /><span>Preparing your secure space</span></div></main>;
+
+  if (roomDeactivated) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl">!</div><h1 className="text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><p className="mb-5 text-red-800">Your Room is currently unavailable. Please contact support.</p><a href="tel:+917086363614" className="block rounded-xl bg-red-600 px-5 py-4 font-bold text-white">Contact Support</a></div></section></main>;
+
+  return <main className="auth-shell">
+    <div className="auth-ambient auth-ambient-one" /><div className="auth-ambient auth-ambient-two" /><div className="auth-grid" />
+    <div className="auth-layout">
+      <motion.section className="auth-story" initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .75, ease: 'easeOut' }}>
+        <div className="auth-brand"><div className="auth-brand-icon"><Home size={22} /></div><span>ROOM<span className="auth-brand-accent">COST</span></span></div>
+        <div className="auth-story-copy"><div className="auth-eyebrow"><Sparkles size={14} /> SMARTER SHARED LIVING</div><h1>Everything your room needs.<br /><span>All in one place.</span></h1><p>Keep your shared expenses clear, your people connected, and every detail beautifully organized.</p></div>
+        <div className="auth-feature-list"><div><span className="auth-feature-icon"><ShieldCheck size={17} /></span><span><b>Secure by design</b><small>Your account stays protected</small></span></div><div><span className="auth-feature-icon"><UserRound size={17} /></span><span><b>Made for your room</b><small>One shared space for everyone</small></span></div></div>
+        <div className="auth-orbital-art" aria-hidden="true"><div className="auth-orbit auth-orbit-a" /><div className="auth-orbit auth-orbit-b" /><div className="auth-art-core"><Home size={38} /></div><span className="auth-art-dot auth-dot-a" /><span className="auth-art-dot auth-dot-b" /><span className="auth-art-dot auth-dot-c" /></div>
+        <div className="auth-story-footer">A calmer way to manage shared living.</div>
+      </motion.section>
+
+      <motion.section className="auth-card-wrap" initial={{ opacity: 0, y: 24, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .65, delay: .12, ease: 'easeOut' }}>
+        <div className="auth-card">
+          <div className="auth-card-top"><span className="auth-card-kicker">YOUR PERSONAL SPACE</span><span className="auth-live-dot"><i /> SECURE ACCESS</span></div>
+          <div className="auth-heading"><div className="auth-heading-icon"><LockKeyhole size={21} /></div><div><h2>{mode === 'login' ? 'Welcome back' : googleUser ? 'Create your Room' : 'Get started'}</h2><p>{mode === 'login' ? 'Sign in to continue to your space.' : googleUser ? 'Just a few details to set up your space.' : 'Choose your Google account to begin.'}</p></div></div>
+
+          <div className="auth-tabs"><button type="button" onClick={() => switchMode('login')} className={mode === 'login' ? 'active' : ''}>Log in</button><button type="button" onClick={() => switchMode('create')} className={mode === 'create' ? 'active' : ''}>Create account</button></div>
+
+          <AnimatePresence mode="wait">
+            {mode === 'login' ? <motion.div key="login" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .2 }}>
+              <button type="button" onClick={handleGoogle} disabled={busy} className="auth-google-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.17 7.14-17.56Z" /><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" /></svg><span>Continue with Google</span><ArrowRight size={17} /></button>
+              <div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
+              <form onSubmit={handleEmailLogin} className="auth-form">
+                <label>Email address</label><div className="auth-input-wrap"><Mail size={17} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@gmail.com" required /></div>
+                <label>Password</label><div className="auth-input-wrap"><KeyRound size={17} /><input type={showPassword ? 'text' : 'password'} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" placeholder="Enter your password" required /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <div className="auth-forgot-row"><Link to="/forgot-password">Forgot password?</Link></div>
+                <button disabled={busy} className="auth-primary-button">{busy ? <><span className="auth-spinner" /> Signing in…</> : <>Sign in securely <ArrowRight size={17} /></>}</button>
+              </form>
+            </motion.div> : <motion.div key="create" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .2 }}>
+              {!googleUser ? <><button type="button" onClick={handleGoogle} disabled={busy} className="auth-google-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.17 7.14-17.56Z" /><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" /></svg><span>Continue with Google</span><ArrowRight size={17} /></button><p className="auth-google-hint">Your Gmail address is securely selected from Google. No manual email entry needed.</p></> : <form onSubmit={handleCreateRoom} className="auth-form auth-create-form">
+                <div className="auth-google-selected"><div className="auth-google-avatar">{(googleUser.displayName || googleUser.email || 'G').charAt(0).toUpperCase()}</div><div><small>CONNECTED GOOGLE ACCOUNT</small><b>{googleUser.email}</b></div><button type="button" onClick={async () => { await signOut(auth); setGoogleUser(null); setNotice(''); }} aria-label="Change Google account">Change</button></div>
+                <label>Room Name</label><div className="auth-input-wrap"><Home size={17} /><input value={roomName} onChange={e => setRoomName(e.target.value)} placeholder="Enter a Room Name" minLength={3} maxLength={40} required /></div>
+                <label>Room Password</label><div className="auth-input-wrap"><KeyRound size={17} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" placeholder="Create Room Password" required /></div>
+                <label>Confirm Room Password</label><div className="auth-input-wrap"><CheckCircle2 size={17} /><input type={showPassword ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Re-enter Room Password" required /></div>
+                <label>Admin Password</label><div className="auth-input-wrap"><ShieldCheck size={17} /><input type={showAdminPassword ? 'text' : 'password'} value={adminPassword} onChange={e => setAdminPassword(e.target.value)} placeholder="Create Admin Password" required /><button type="button" onClick={() => setShowAdminPassword(v => !v)} aria-label="Toggle Admin Password visibility">{showAdminPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <label>Confirm Admin Password</label><div className="auth-input-wrap"><CheckCircle2 size={17} /><input type={showAdminPassword ? 'text' : 'password'} value={confirmAdminPassword} onChange={e => setConfirmAdminPassword(e.target.value)} placeholder="Re-enter Admin Password" required /></div>
+                <button disabled={busy} className="auth-primary-button">{busy ? <><span className="auth-spinner" /> Creating your Room…</> : <>Create Room <ArrowRight size={17} /></>}</button>
+              </form>}
+            </motion.div> : null}
+          </AnimatePresence>
+
+          {notice && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="status" className="auth-notice"><CheckCircle2 size={16} />{notice}</motion.p>}
+          {error && <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} role="alert" className="auth-error">{error}</motion.p>}
+          <div className="auth-card-footer"><ShieldCheck size={14} /><span>Your information is encrypted and protected.</span></div>
         </div>
-        <a href="tel:+917086363614" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 font-bold text-white shadow-lg shadow-red-200 transition hover:bg-red-700 active:scale-[0.98]">
-          <span aria-hidden="true">☎</span> Click to contact developer
-        </a>
-        <p className="mt-4 text-xs text-slate-400">Room access is currently unavailable.</p>
-      </div>
-    </section>
-  </main>;
-
-  return <main className="min-h-screen flex items-center justify-center bg-blue-100 px-4 py-10 text-slate-800">
-    <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/80 bg-white/85 p-7 shadow-xl backdrop-blur-xl">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🏠</div>
-        <h1 className="text-2xl font-bold">Room Cost</h1>
-        <p className="mt-1 text-sm text-slate-500">Sign in to your Room or create a new one</p>
-      </div>
-      <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-        <button type="button" onClick={() => { setMode('login'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'login' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Login</button>
-        <button type="button" onClick={() => { setMode('create'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'create' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Create Room</button>
-      </div>
-      {mode === 'create' && <>
-        <label className="mb-1 block text-sm font-semibold">Gmail Address</label>
-        <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="yourname@gmail.com" required />
-      </>}
-      <label className="mb-1 block text-sm font-semibold">Room Name</label>
-      <input value={roomName} onChange={e => setRoomName(e.target.value)} autoComplete="username" className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Enter Room Name" required />
-      <label className="mb-1 block text-sm font-semibold">Password</label>
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="Password" required />
-      {mode === 'create' && <>
-        <label className="mb-1 block text-sm font-semibold">Separate 4-digit Admin PIN</label>
-        <input type="password" inputMode="numeric" maxLength={4} value={adminPin} onChange={e => setAdminPin(e.target.value.replace(/\D/g, ''))} className="mb-4 w-full rounded-xl border border-slate-200 p-3" placeholder="••••" required />
-      </>}
-      {mode === 'login' && <div className="mb-4 text-right"><Link to="/forgot-password" className="text-sm font-semibold text-blue-700 underline">Forgot Password?</Link></div>}
-      {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <button disabled={busy} className="w-full rounded-xl bg-blue-600 py-3 font-bold text-white shadow-lg disabled:opacity-60">
-        {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create Room'}
-      </button>
-    </form>
+        <p className="auth-legal">By continuing, you agree to use Room Cost responsibly.</p>
+      </motion.section>
+    </div>
   </main>;
 }
