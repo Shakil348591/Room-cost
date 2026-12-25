@@ -44,6 +44,7 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [preparingGoogle, setPreparingGoogle] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [roomDeactivated, setRoomDeactivated] = useState(false);
@@ -107,16 +108,13 @@ export default function AuthPage() {
     setBusy(true); setError(''); setNotice('');
     try {
       const credential = await signInWithPopup(auth, googleProvider());
+      // Keep the selected Google user immediately; do not wait for the profile lookup.
+      setGoogleUser(credential.user);
+      setPreparingGoogle(true);
+      if (mode === 'login') setMode('create');
       const existingRoom = await openRoomForUser(credential.user);
       if (!existingRoom) {
-        if (mode === 'login') {
-          setMode('create');
-          setGoogleUser(credential.user);
-          setNotice('Google account connected. Complete the Room details below to create your Room.');
-        } else {
-          setGoogleUser(credential.user);
-          setNotice('Google account selected. Complete the details to create your Room.');
-        }
+        setNotice('Google account connected. Complete the Room details below to create your Room.');
       }
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
@@ -127,7 +125,7 @@ export default function AuthPage() {
       } else {
         setError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
       }
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setPreparingGoogle(false); }
   };
 
   const handleEmailLogin = async (event: React.FormEvent) => {
@@ -152,7 +150,11 @@ export default function AuthPage() {
   const handleCreateRoom = async (event: React.FormEvent) => {
     event.preventDefault(); setError(''); setNotice('');
     const cleanName = roomName.trim().replace(/\\s+/g, ' ');
-    if (!googleUser) { setError('Select your Google account first.'); return; }
+    const selectedGoogleUser = googleUser || auth.currentUser;
+    if (!selectedGoogleUser || !selectedGoogleUser.providerData.some((item) => item.providerId === 'google.com')) {
+      setError('Your Google account session expired. Please select your Google account again.');
+      return;
+    }
     if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
       setError('Room Name must be 3–40 characters and may contain letters, numbers, spaces, hyphens, and underscores.'); return;
     }
@@ -161,7 +163,7 @@ export default function AuthPage() {
     if (adminPassword.length < 6) { setError('Admin Password must be at least 6 characters.'); return; }
     if (adminPassword !== confirmAdminPassword) { setError('Admin Password and Confirm Admin Password do not match.'); return; }
     if (!isRoomAuthBackendConfigured()) { setError('Room Auth service is not connected. Please try again later.'); return; }
-    const googleEmail = googleUser.email;
+    const googleEmail = selectedGoogleUser.email;
     if (!googleEmail || !/^[^\\s@]+@gmail\\.com$/i.test(googleEmail)) {
       setError('Please choose a Google account with a Gmail address.'); return;
     }
@@ -169,11 +171,11 @@ export default function AuthPage() {
     try {
       const availability = await roomAuthRequest<{ available: boolean }>('/check-room', { roomName: cleanName });
       if (!availability.available) throw new Error('This Room Name is already in use. Please choose another one.');
-      const hasPasswordProvider = googleUser.providerData.some((item) => item.providerId === 'password');
+      const hasPasswordProvider = selectedGoogleUser.providerData.some((item) => item.providerId === 'password');
       if (hasPasswordProvider) {
-        await updatePassword(googleUser, password);
+        await updatePassword(selectedGoogleUser, password);
       } else {
-        await linkWithCredential(googleUser, EmailAuthProvider.credential(googleEmail, password));
+        await linkWithCredential(selectedGoogleUser, EmailAuthProvider.credential(googleEmail, password));
       }
       const roomId = doc(collection(db, 'rooms')).id;
       const adminHash = await hashSecret(adminPassword);
@@ -181,12 +183,12 @@ export default function AuthPage() {
         tx.set(doc(db, 'rooms', roomId), {
           name: cleanName,
           roomKey: roomKeyFor(cleanName),
-          ownerUid: googleUser.uid,
-          memberUids: [googleUser.uid],
+          ownerUid: selectedGoogleUser.uid,
+          memberUids: [selectedGoogleUser.uid],
           createdAt: serverTimestamp(),
           status: 'active',
         });
-        tx.set(doc(db, 'roomProfiles', googleUser.uid), {
+        tx.set(doc(db, 'roomProfiles', selectedGoogleUser.uid), {
           roomId,
           roomName: cleanName,
           role: 'owner',
@@ -194,7 +196,7 @@ export default function AuthPage() {
         });
         tx.set(doc(db, 'roomAdminSecrets', roomId), { pinHash: adminHash, adminPasswordHash: adminHash });
       });
-      await roomAuthRequest('/register', { idToken: await googleUser.getIdToken(true), roomId });
+      await roomAuthRequest('/register', { idToken: await selectedGoogleUser.getIdToken(true), roomId });
       navigate(`/room/${roomId}`, { replace: true });
     } catch (err) {
       console.error('[Room Cost] Room creation failed', err);
@@ -250,7 +252,7 @@ export default function AuthPage() {
                 <button disabled={busy} className="auth-primary-button">{busy ? <><span className="auth-spinner" /> Signing in…</> : <>Sign in securely <ArrowRight size={17} /></>}</button>
               </form>
             </motion.div> : <motion.div key="create" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .2 }}>
-              {!googleUser ? <><button type="button" onClick={handleGoogle} disabled={busy} className="auth-google-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.17 7.14-17.56Z" /><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" /></svg><span>Continue with Google</span><ArrowRight size={17} /></button><p className="auth-google-hint">Your Gmail address is securely selected from Google. No manual email entry needed.</p></> : <form onSubmit={handleCreateRoom} className="auth-form auth-create-form">
+              {preparingGoogle ? <div className="auth-google-preparing" role="status"><span className="auth-preparing-spinner" /><strong>Preparing your account…</strong><small>Connecting your Google account securely</small></div> : !googleUser ? <><button type="button" onClick={handleGoogle} disabled={busy} className="auth-google-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.17 7.14-17.56Z" /><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" /></svg><span>Continue with Google</span><ArrowRight size={17} /></button><p className="auth-google-hint">Your Gmail address is securely selected from Google. No manual email entry needed.</p></> : <form onSubmit={handleCreateRoom} className="auth-form auth-create-form">
                 <div className="auth-google-selected"><div className="auth-google-avatar">{(googleUser.displayName || googleUser.email || 'G').charAt(0).toUpperCase()}</div><div><small>CONNECTED GOOGLE ACCOUNT</small><b>{googleUser.email}</b></div><button type="button" onClick={async () => { await signOut(auth); setGoogleUser(null); setNotice(''); }} aria-label="Change Google account">Change</button></div>
                 <label>Room Name</label><div className="auth-input-wrap"><Home size={17} /><input value={roomName} onChange={e => setRoomName(e.target.value)} placeholder="Enter a Room Name" minLength={3} maxLength={40} required /></div>
                 <label>Room Password</label><div className="auth-input-wrap"><KeyRound size={17} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" placeholder="Create Room Password" required /></div>
