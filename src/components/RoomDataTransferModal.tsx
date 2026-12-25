@@ -39,7 +39,6 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
       const snaps = await Promise.all(MAIN_COLLECTIONS.map(name => getDocs(collection(db, 'rooms', roomId, name))));
       const archiveSnap = await getDocs(collection(db, 'rooms', roomId, 'resetArchives'));
       const archives = await Promise.all(archiveSnap.docs.map(async archive => {
-        const base = collection(db, 'rooms', roomId, 'resetArchives', archive.id);
         const children = await Promise.all(['members','expenses','transactions'].map(async kind => [kind, records(await getDocs(collection(db, 'rooms', roomId, 'resetArchives', archive.id, kind)))] as const));
         return { id: archive.id, data: encode(archive.data()), collections: Object.fromEntries(children) };
       }));
@@ -88,7 +87,7 @@ export default function RoomDataTransferModal({ isOpen, onClose, roomId, roomNam
       for (const archive of parsed.archives || []) {
         const archiveId = doc(collection(db, 'rooms', roomId, 'resetArchives')).id;
         const { id: _oldId, data: archiveData, collections: archiveCollections } = archive;
-        await writeBatch(db).set(doc(db, 'rooms', roomId, 'resetArchives', archiveId), decode(archiveData)).commit();
+        const archiveBatch = writeBatch(db); archiveBatch.set(doc(db, 'rooms', roomId, 'resetArchives', archiveId), decode(archiveData)); await archiveBatch.commit();
         for (const kind of ['members','expenses','transactions']) {
           const items = archiveCollections?.[kind] || [];
           for (let i = 0; i < items.length; i += 400) {
