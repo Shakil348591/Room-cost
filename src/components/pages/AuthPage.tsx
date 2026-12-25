@@ -19,7 +19,7 @@ import { auth, db } from '@/lib/firebase';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck, Sparkles, UserRound, Home } from 'lucide-react';
 
 const MASTER_ADMIN_UID = 'R7j9ckqQnYNQWFJI4ZvxOLGiQio2';
-const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\\s+/g, '-');
+const roomKeyFor = (name: string) => name.trim().toLowerCase().replace(/\s+/g, '-');
 const hashSecret = async (value: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -150,7 +150,7 @@ export default function AuthPage() {
 
   const handleCreateRoom = async (event: React.FormEvent) => {
     event.preventDefault(); setError(''); setNotice('');
-    const cleanName = roomName.trim().replace(/\\s+/g, ' ');
+    const cleanName = roomName.trim().replace(/\s+/g, ' ');
     const selectedGoogleUser = googleUser || auth.currentUser;
     if (!selectedGoogleUser || !selectedGoogleUser.providerData.some((item) => item.providerId === 'google.com')) {
       setError('Your Google account session expired. Please select your Google account again.');
@@ -165,7 +165,7 @@ export default function AuthPage() {
     if (adminPassword !== confirmAdminPassword) { setError('Admin Password and Confirm Admin Password do not match.'); return; }
     if (!isRoomAuthBackendConfigured()) { setError('Room Auth service is not connected. Please try again later.'); return; }
     const googleEmail = selectedGoogleUser.email;
-    if (!googleEmail || !/^[^\\s@]+@gmail\\.com$/i.test(googleEmail)) {
+    if (!googleEmail || !/^[^\s@]+@gmail\.com$/i.test(googleEmail)) {
       setError('Please choose a Google account with a Gmail address.'); return;
     }
     setBusy(true);
