@@ -69,40 +69,40 @@ export default function AuthPage() {
     setRoomDeactivated(false);
     const cleanName = roomName.trim().replace(/\s+/g, ' ');
     if (mode === 'login' && cleanName.toLowerCase() === MASTER_ADMIN_EMAIL.toLowerCase()) {
-      if (!password) { setError('Master Admin password डालें।'); return; }
+      if (!password) { setError('Enter the Master Admin password.'); return; }
       setBusy(true);
       try {
         const credential = await signInWithEmailAndPassword(auth, MASTER_ADMIN_EMAIL, password);
         if (credential.user.uid !== MASTER_ADMIN_UID) {
           await signOut(auth);
-          setError('यह अकाउंट Master Admin नहीं है।');
+          setError('This account is not the Master Admin account.');
           return;
         }
         navigate('/master-admin', { replace: true });
       } catch (err) {
         const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
-        setError(code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' ? 'Master Admin email या password गलत है।' : (err instanceof Error ? err.message : 'Master Admin Login नहीं हो पाया।'));
+        setError(code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' ? 'The Master Admin email or password is incorrect.' : (err instanceof Error ? err.message : 'Master Admin login failed.'));
       } finally { setBusy(false); }
       return;
     }
     if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{1,38}[a-zA-Z0-9]$/.test(cleanName)) {
-      setError('Room Name 3–40 characters ka rakhein. Sirf letters, numbers, space, - aur _ use karein.');
+      setError('Room Name must be 3–40 characters and may contain letters, numbers, spaces, hyphens, and underscores.');
       return;
     }
     if (password.length < 6) {
-      setError('Password kam se kam 6 characters ka hona chahiye.');
+      setError('Password must be at least 6 characters long.');
       return;
     }
     if (mode === 'create' && !/^[^\s@]+@gmail\.com$/i.test(email.trim())) {
-      setError('Valid Gmail address डालें।');
+      setError('Please enter a valid Gmail address.');
       return;
     }
     if (mode === 'create' && !isRoomAuthBackendConfigured()) {
-      setError('Room Auth Backend अभी connect नहीं हुआ है। पहले Cloudflare Worker deploy करके GitHub में ROOM_AUTH_API variable जोड़ें।');
+      setError('Room Auth Backend is not connected. Deploy the Cloudflare Worker and add the ROOM_AUTH_API variable in GitHub.');
       return;
     }
     if (mode === 'create' && !/^\d{4}$/.test(adminPin)) {
-      setError('Admin PIN bilkul 4 digits ka hona chahiye.');
+      setError('Admin PIN must contain exactly 4 digits.');
       return;
     }
 
@@ -121,7 +121,7 @@ export default function AuthPage() {
           credential = await signInWithEmailAndPassword(auth, emailForRoom(cleanName), password);
         }
         const profile = await getDoc(doc(db, 'roomProfiles', credential.user.uid));
-        if (!profile.exists()) throw new Error('Is Room Name ka profile nahi mila. Room Name dobara check karein.');
+        if (!profile.exists()) throw new Error('No profile was found for this Room Name. Please check it and try again.');
         const room = await getDoc(doc(db, 'rooms', profile.data().roomId));
         if (!room.exists() || (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
           await signOut(auth);
@@ -133,7 +133,7 @@ export default function AuthPage() {
       }
 
       const availability = await roomAuthRequest<{ available: boolean }>('/check-room', { roomName: cleanName });
-      if (!availability.available) throw new Error('यह Room Name पहले से registered है। कोई दूसरा Room Name चुनें।');
+      if (!availability.available) throw new Error('This Room Name is already registered. Please choose another Room Name.');
       const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       authAccountCreated = true;
       const roomId = doc(collection(db, 'rooms')).id;
@@ -165,29 +165,29 @@ export default function AuthPage() {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as {code?: string}).code) : '';
       const message = err instanceof Error ? err.message : '';
       if (code === 'auth/operation-not-allowed') {
-        setError('Firebase में Email/Password Login बंद है। Firebase Console → Authentication → Sign-in method में Email/Password चालू करें।');
+        setError('Email/Password sign-in is disabled in Firebase. Enable it under Firebase Console → Authentication → Sign-in method.');
       } else if (code === 'auth/email-already-in-use') {
-        setError('यह Gmail पहले से Firebase Authentication में registered है। Login करें या दूसरा Gmail डालें।');
+        setError('This Gmail address is already registered in Firebase Authentication. Please sign in or use another Gmail address.');
       } else if (code === 'functions/unauthenticated') {
-        setError('Master Admin username या password गलत है।');
+        setError('The Master Admin username or password is incorrect.');
       } else if (code === 'functions/unavailable' || code === 'functions/not-found') {
-        setError('Master Admin Backend अभी Firebase पर प्रकाशित नहीं हुआ है।');
+        setError('The Master Admin backend has not been deployed to Firebase yet.');
       } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-        setError('Room Name या Password गलत है।');
+        setError('The Room Name or Password is incorrect.');
       } else if (code === 'auth/weak-password') {
-        setError('Password कम से कम 6 characters का रखें।');
+        setError('Use a password with at least 6 characters.');
       } else if (code === 'permission-denied' || message.toLowerCase().includes('insufficient permissions')) {
-        setError('Firebase Firestore Permission Denied: Firebase Console में firestore.rules प्रकाशित (Publish) करें।');
+        setError('Firebase Firestore permission denied. Please check that the Firestore security rules are published.');
       } else if (code === 'auth/configuration-not-found') {
-        setError(`Firebase Auth configuration अभी भी request पर उपलब्ध नहीं है (${code})। Project: ${auth.app.options.projectId || 'unknown'}। Firebase Console में Authentication provider enabled होने के बावजूद यह error आ रहा है। अब कोई नया room बार-बार न बनाएँ; यह error details support के लिए सुरक्षित रखें।`);
+        setError(`Firebase Auth configuration is still unavailable for this request (${code})। Project: ${auth.app.options.projectId || 'unknown'}। Firebase Console में Authentication provider enabled होने के बावजूद यह error आ रहा है। Do not repeatedly create new Rooms. Keep these error details for support.`);
       } else if (code.startsWith('auth/')) {
         setError(`Firebase Authentication Error (${code}): ${message || 'No additional details'}`);
       } else if (authAccountCreated && roomDataSaved) {
-        setError(`Room Firestore में बन गया, लेकिन secure login mapping save नहीं हुई। ${message || 'Backend/D1 setup जाँचें।'} अभी दोबारा Create Room न करें।`);
+        setError(`The Room was created in Firestore, but its secure login mapping could not be saved. ${message || 'Backend/D1 setup जाँचें।'} Do not try to create the Room again yet.`);
       } else if (authAccountCreated) {
-        setError(`Firebase account बन गया, लेकिन Room का data Firestore में save नहीं हुआ। ${code ? `(${code}) ` : ''}${message || 'Firestore Rules जाँचें।'} कृपया अभी दोबारा Create Room न करें।`);
+        setError(`The Firebase account was created, but the Room data could not be saved to Firestore. ${code ? `(${code}) ` : ''}${message || 'Firestore Rules जाँचें।'} कृपया Do not try to create the Room again yet.`);
       } else {
-        setError(`${code ? `(${code}) ` : ''}${message || 'Room नहीं बन पाया। Firebase Firestore और Rules की setting जाँचें।'}`);
+        setError(`${code ? `(${code}) ` : ''}${message || 'Could not create the Room. Please check Firebase Firestore and security rules.'}`);
       }
     } finally {
       setBusy(false);
@@ -221,7 +221,7 @@ export default function AuthPage() {
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-2xl">🏠</div>
         <h1 className="text-2xl font-bold">Room Cost</h1>
-        <p className="mt-1 text-sm text-slate-500">Apne room mein login karein ya naya room banayein</p>
+        <p className="mt-1 text-sm text-slate-500">Sign in to your Room or create a new one</p>
       </div>
       <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
         <button type="button" onClick={() => { setMode('login'); setError(''); }} className={`rounded-lg py-2 text-sm font-semibold ${mode === 'login' ? 'bg-white shadow text-blue-700' : 'text-slate-500'}`}>Login</button>
