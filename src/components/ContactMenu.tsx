@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, MessageCircle, ShieldCheck, Users, ArrowLeft, FileText } from 'lucide-react';
+import { Menu, MessageCircle, ShieldCheck, Users, ArrowLeft, FileText, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ResetDownloadModal from '@/components/ResetDownloadModal';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
 
 type Props = { roomId?: string; roomName?: string; members?: any[]; expenses?: any[] };
 export default function ContactMenu({ roomId='', roomName='Room', members=[], expenses=[] }: Props) {
@@ -16,5 +18,6 @@ export default function ContactMenu({ roomId='', roomName='Room', members=[], ex
     <button onClick={whatsapp} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-400 to-green-500 px-4 py-3 font-semibold text-white"><MessageCircle className="h-5 w-5"/>Send details in WhatsApp</button>
     <button onClick={()=>{setIsOpen(false);setView('menu');setDownloadOpen(true)}} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 font-semibold text-white"><FileText className="h-5 w-5"/>Download Information</button>
     <button onClick={()=>{close();window.dispatchEvent(new Event('room-cost:close-add'));navigate(`/room/${roomId}/admin`)}} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-700 px-4 py-3 font-semibold text-white shadow-md"><ShieldCheck className="h-5 w-5"/>Admin Panel</button>
+    <button onClick={async()=>{close();await signOut(auth)}} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-700 hover:bg-red-100"><LogOut className="h-5 w-5"/>Logout</button>
   </div>:<div className="flex-1 space-y-3 overflow-y-auto p-6">{members.length?members.map(m=><div key={m.uid||m.id} className="rounded-xl border border-blue-100 bg-blue-50 p-4"><p className="font-semibold text-slate-800">{m.username||m.name||'Room Member'}</p><p className="text-xs capitalize text-slate-500">{m.role||'member'}</p></div>):<p className="py-8 text-center text-sm text-slate-500">No members yet.</p>}</div>}</motion.aside></>}</AnimatePresence><ResetDownloadModal isOpen={downloadOpen} onClose={()=>setDownloadOpen(false)} roomId={roomId} roomName={roomName} members={members} expenses={expenses}/></>;
 }
