@@ -23,7 +23,7 @@ export default function RoomPage(){
  const totalCost=useMemo(()=>expenses.reduce((sum,e)=>sum+Number(e.amount||0),0),[expenses]);
  const totalPaid=useMemo(()=>members.reduce((sum,m)=>sum+Number(m.amount||0),0),[members]);
  const availableBalance=totalPaid-totalCost;
- const cookingRotation=room.cookingRotation||{enabled:false,memberIds:[],startDate:null,pausedIndex:0};
+ const cookingRotation=room?.cookingRotation||{enabled:false,memberIds:[],startDate:null,pausedIndex:0};
  const cookingDateKey=(date:Date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
  const cookingDayOffset=(from:string,to:string)=>Math.floor((Date.parse(`${to}T00:00:00Z`)-Date.parse(`${from}T00:00:00Z`))/86400000);
  const cookingIds=Array.isArray(cookingRotation.memberIds)?cookingRotation.memberIds:[];
