@@ -33,6 +33,7 @@ const googleProvider = () => {
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'create'>('login');
   const [checkingSession, setCheckingSession] = useState(true);
+  const [networkUnavailable, setNetworkUnavailable] = useState(!navigator.onLine);
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [roomName, setRoomName] = useState('');
   const [password, setPassword] = useState('');
@@ -51,6 +52,33 @@ export default function AuthPage() {
   const [roomDeactivated, setRoomDeactivated] = useState(false);
   const navigate = useNavigate();
   const activeGoogleUser = googleUser || (auth.currentUser?.providerData.some((item) => item.providerId === 'google.com') ? auth.currentUser : null);
+
+  useEffect(() => {
+    const handleOffline = () => {
+      setNetworkUnavailable(true);
+      setCheckingSession(false);
+      setBusy(false);
+      setError('No internet connection. Please check your network and try again.');
+    };
+    const handleOnline = () => {
+      setNetworkUnavailable(false);
+      setError('');
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    const timeout = window.setTimeout(() => {
+      if (checkingSession) {
+        setCheckingSession(false);
+        setNetworkUnavailable(true);
+        setError('Connection is taking too long. Please check your internet and retry.');
+      }
+    }, 12000);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      window.clearTimeout(timeout);
+    };
+  }, [checkingSession]);
 
   useEffect(() => onAuthStateChanged(auth, async (user) => {
     if (!user) { setCheckingSession(false); return; }
@@ -80,6 +108,11 @@ export default function AuthPage() {
       }
     } catch (err) {
       console.error('[Room Cost] Could not restore saved session', err);
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
+      if (!navigator.onLine || code.includes('unavailable') || code.includes('network') || code.includes('timeout')) {
+        setNetworkUnavailable(true);
+        setError('No internet connection. Please check your network and try again.');
+      }
     }
     setCheckingSession(false);
   }), [navigate]);
@@ -230,6 +263,8 @@ export default function AuthPage() {
     setMode(next); setError(''); setNotice(''); setFieldErrors({});
     if (next === 'login') setGoogleUser(null);
   };
+
+  if (networkUnavailable) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-white via-sky-50 to-indigo-50 px-5 py-10 text-slate-800"><section role="alert" className="w-full max-w-sm rounded-3xl border border-sky-100 bg-white p-7 text-center shadow-xl"><div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-sky-50 text-3xl">📶</div><h1 className="text-xl font-bold">No Internet Connection</h1><p className="mt-2 text-sm leading-6 text-slate-500">Please check your internet connection. Room Cost needs a connection to verify your login.</p><button type="button" onClick={() => window.location.reload()} disabled={!navigator.onLine} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">Retry</button><p className="mt-3 text-xs text-slate-400">{navigator.onLine ? 'Connection detected. Tap Retry to continue.' : 'Waiting for your internet connection…'}</p></section></main>;
 
   if (checkingSession) return <main className="fixed inset-0 z-[9999] box-border h-[100svh] min-h-[100svh] w-full overflow-hidden bg-gradient-to-br from-white via-sky-50 to-indigo-50 flex flex-col items-center justify-center gap-5 p-6 text-center text-slate-800"><div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-cyan-200/30 blur-3xl"/><div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-violet-200/30 blur-3xl"/><div className="relative flex h-40 w-40 items-center justify-center rounded-full border border-white/80 bg-white/70 shadow-[0_18px_55px_rgba(56,189,248,0.16)] backdrop-blur"><div className="absolute inset-4 rounded-full bg-cyan-300/20 blur-2xl"/><svg viewBox="0 0 160 125" role="img" aria-label="Animated shopping cart loading" className="relative h-32 w-32 overflow-visible" style={{filter:"drop-shadow(0 5px 9px rgba(14,165,233,.25))"}}><g fill="none" stroke="#0891B2" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 13H25L40 87H132"/><path d="M38 32H145L132 72H47Z"/><path d="M43 45H140M46 58H136"/><g className="origin-[59px_103px] animate-[spin_1.15s_linear_infinite]"><circle cx="59" cy="103" r="8" strokeWidth="4"/><path d="M59 98V108M54 103H64" strokeWidth="2.5"/></g><g className="origin-[116px_103px] animate-[spin_1.15s_linear_infinite]"><circle cx="116" cy="103" r="8" strokeWidth="4"/><path d="M116 98V108M111 103H121" strokeWidth="2.5"/></g></g></svg><span className="absolute -right-1 top-5 h-3 w-3 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(34,211,238,.8)] animate-ping"/><span className="absolute -left-1 bottom-8 h-2.5 w-2.5 rounded-full bg-violet-400 animate-pulse"/></div><div className="relative space-y-2"><p className="text-lg font-bold tracking-wide text-slate-800">Getting your room ready...</p><p className="max-w-xs text-sm leading-6 text-slate-500">Loading your members, expenses and payments. Please wait 😊</p></div><div className="relative flex items-center gap-1.5" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-cyan-500 animate-bounce"/><span className="h-2 w-2 rounded-full bg-cyan-500 animate-bounce [animation-delay:150ms]"/><span className="h-2 w-2 rounded-full bg-cyan-500 animate-bounce [animation-delay:300ms]"/></div></main>;
 
