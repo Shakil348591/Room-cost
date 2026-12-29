@@ -9,6 +9,23 @@
    * 4. Android must be allowed to download APK files from the WebView (DownloadListener /
    *    Web2APK download setting). Android will still ask the user to confirm installation.
    */
+  // Explicitly identify this WebView as the ROOM COST Android APK.
+  (function markRoomCostApkWebView() {
+    window.__ROOM_COST_APK__ = true;
+    function applyMarker() {
+      if (document.documentElement) document.documentElement.setAttribute("data-room-cost-apk", "true");
+      if (document.getElementById("room-cost-apk-button-style")) return;
+      var style = document.createElement("style");
+      style.id = "room-cost-apk-button-style";
+      style.textContent = '[data-room-cost-download-apk="true"]{display:none!important}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    applyMarker();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyMarker, { once: true });
+    var observer = new MutationObserver(applyMarker);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+
   var CURRENT_APK_VERSION = "1.0.1";
   var VERSION_URL = "https://shakil348591.github.io/Room-cost/apk-version.json";
   var CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
