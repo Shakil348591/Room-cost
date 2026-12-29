@@ -26,7 +26,7 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
   })();
 
-  var CURRENT_APK_VERSION = "1.0.1";
+  var CURRENT_APK_VERSION = "1.0.3";
   var VERSION_URL = "https://shakil348591.github.io/Room-cost/apk-version.json";
   var CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
   var checking = false;
