@@ -1,62 +1,77 @@
 (function () {
-  // Web2APK Custom JavaScript. Update this value when building a new APK.
+  /*
+   * ROOM COST APK Auto Update Checker for Web2APK.
+   *
+   * IMPORTANT:
+   * 1. Add this file in Web2APK's Custom JavaScript field when building the APK.
+   * 2. Set CURRENT_APK_VERSION to the version actually installed in that APK.
+   * 3. Publish public/apk-version.json only after uploading the matching APK release.
+   * 4. Android must be allowed to download APK files from the WebView (DownloadListener /
+   *    Web2APK download setting). Android will still ask the user to confirm installation.
+   */
   var CURRENT_APK_VERSION = "1.0.1";
   var VERSION_URL = "https://shakil348591.github.io/Room-cost/apk-version.json";
+  var CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+  var checking = false;
+  var popupShown = false;
 
   function parseVersion(value) {
-    return String(value || "").replace(/^v/i, "").split(".").map(function (part) {
-      var n = parseInt(part, 10);
-      return Number.isFinite(n) ? n : 0;
-    });
+    var raw = String(value || "").replace(/^v/i, "").trim();
+    if (!/^\d+(\.\d+)*$/.test(raw)) return null;
+    return raw.split(".").map(function (part) { return parseInt(part, 10); });
   }
 
-  function isNewer(latest, current) {
-    var a = parseVersion(latest);
-    var b = parseVersion(current);
-    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+  function compareVersions(left, right) {
+    var a = parseVersion(left);
+    var b = parseVersion(right);
+    if (!a || !b) return 0;
+    var length = Math.max(a.length, b.length);
+    for (var i = 0; i < length; i++) {
       var x = a[i] || 0;
       var y = b[i] || 0;
-      if (x > y) return true;
-      if (x < y) return false;
+      if (x > y) return 1;
+      if (x < y) return -1;
     }
-    return false;
+    return 0;
   }
 
   function showUpdate(manifest) {
-    if (!manifest || !manifest.latestVersion || !manifest.apkUrl ||
-        !isNewer(manifest.latestVersion, CURRENT_APK_VERSION) ||
-        document.getElementById("room-cost-update-overlay")) return;
+    if (popupShown || !manifest || !manifest.latestVersion || !manifest.apkUrl) return;
+    if (compareVersions(manifest.latestVersion, CURRENT_APK_VERSION) <= 0) return;
+    if (!/^https:\/\//i.test(manifest.apkUrl)) return;
 
+    popupShown = true;
     var overlay = document.createElement("div");
     overlay.id = "room-cost-update-overlay";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.58);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Arial,sans-serif;";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.60);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Arial,sans-serif;box-sizing:border-box;";
     var card = document.createElement("div");
-    card.style.cssText = "width:100%;max-width:360px;background:#fff;border-radius:20px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.25);text-align:center;color:#172033;";
+    card.style.cssText = "width:100%;max-width:360px;background:#fff;border-radius:20px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.25);text-align:center;color:#172033;box-sizing:border-box;";
     var heading = document.createElement("div");
     heading.textContent = "ROOM COST Update Available";
     heading.style.cssText = "font-size:21px;font-weight:700;margin-bottom:10px;";
     var message = document.createElement("div");
-    message.textContent = "A newer version (" + manifest.latestVersion + ") is available. Update now for the latest improvements.";
-    message.style.cssText = "font-size:14px;line-height:1.5;color:#596273;margin-bottom:22px;";
+    message.textContent = "Version " + manifest.latestVersion + " is available." +
+      (manifest.releaseNotes ? " " + manifest.releaseNotes : "");
+    message.style.cssText = "font-size:14px;line-height:1.5;color:#596273;margin-bottom:22px;white-space:pre-line;";
     var update = document.createElement("button");
     update.type = "button";
     update.textContent = "Update Now";
     update.style.cssText = "width:100%;border:0;border-radius:12px;padding:13px 16px;background:#2563eb;color:#fff;font-size:16px;font-weight:700;margin-bottom:10px;";
     update.addEventListener("click", function () {
-      var link = document.createElement("a");
-      link.href = manifest.apkUrl;
-      link.download = "room_cost.apk";
-      link.rel = "noopener";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      overlay.remove();
+      update.disabled = true;
+      update.textContent = "Starting download...";
+      // Do not store/pretend the new version is installed. The next APK build
+      // carries its own CURRENT_APK_VERSION and will naturally stop prompting.
+      window.location.href = manifest.apkUrl;
     });
     var cancel = document.createElement("button");
     cancel.type = "button";
     cancel.textContent = "Cancel";
     cancel.style.cssText = "width:100%;border:1px solid #d7dce5;border-radius:12px;padding:12px 16px;background:#fff;color:#344054;font-size:15px;font-weight:600;";
-    cancel.addEventListener("click", function () { overlay.remove(); });
+    cancel.addEventListener("click", function () {
+      overlay.remove();
+      popupShown = false;
+    });
     card.appendChild(heading);
     card.appendChild(message);
     card.appendChild(update);
@@ -66,20 +81,37 @@
   }
 
   function checkForUpdate() {
-    fetch(VERSION_URL + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function (response) {
-        if (!response.ok) throw new Error("Version check failed");
-        return response.json();
-      })
-      .then(showUpdate)
-      .catch(function () {
-        // If offline or the version check fails, do not interrupt app startup.
-      });
+    if (checking || !navigator.onLine) return;
+    checking = true;
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", VERSION_URL + "?t=" + new Date().getTime(), true);
+    xhr.timeout = 12000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      checking = false;
+      if (xhr.status < 200 || xhr.status >= 300) return;
+      try {
+        var manifest = JSON.parse(xhr.responseText);
+        showUpdate(manifest);
+      } catch (_) {
+        // Invalid manifest: leave the app usable and do not show a false prompt.
+      }
+    };
+    xhr.onerror = xhr.ontimeout = function () { checking = false; };
+    try { xhr.send(); } catch (_) { checking = false; }
   }
 
   function start() {
-    if (document.body) checkForUpdate();
-    else document.addEventListener("DOMContentLoaded", checkForUpdate, { once: true });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", checkForUpdate);
+    } else {
+      checkForUpdate();
+    }
+    window.addEventListener("online", checkForUpdate);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) checkForUpdate();
+    });
+    window.setInterval(checkForUpdate, CHECK_INTERVAL_MS);
   }
 
   start();
