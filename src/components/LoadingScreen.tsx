@@ -10,7 +10,7 @@ export default function LoadingScreen() {
     >
       <iframe
         className="rc-cost-loader-frame"
-        src={`${import.meta.env.BASE_URL}loader.html`}
+        src="/Room-cost/loader.html"
         title="Room Cost loading animation"
         sandbox="allow-scripts"
       />
