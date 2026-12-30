@@ -10,7 +10,12 @@ import CostAddedSuccessAnimation from '@/components/CostAddedSuccessAnimation';
 import { useAppStore } from '@/store/appStore';
 import { Image } from '@/components/ui/image';
 
+// Play the Home page entrance animation only once per website session.
+let hasHomePagePlayedEntrance = false;
+
 export default function HomePage() {
+  const playEntranceAnimation = !hasHomePagePlayedEntrance;
+  hasHomePagePlayedEntrance = true;
   const { members, costHistory, addCostEntry, getTotalContribution, getTotalCost, updateMemberAmount, addMemberTransaction, loadMembers, loadCostHistory, loadMemberTransactions, loadCookingRotation, getTodaysCookingMemberId, startAutoRefresh, stopAutoRefresh } = useAppStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -118,7 +123,7 @@ export default function HomePage() {
         <div className="w-full max-w-md mx-auto space-y-6">
           {/* Total Contribution Card */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={playEntranceAnimation ? { opacity: 0, y: 20 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
@@ -160,7 +165,7 @@ export default function HomePage() {
                 return (
                   <motion.div
                     key={member._id}
-                    initial={{ opacity: 0, x: -20 }}
+                    initial={playEntranceAnimation ? { opacity: 0, x: -20 } : false}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.5, delay: index * 0.08 }}
                     whileHover={{ x: 4, boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)' }}
@@ -201,7 +206,7 @@ export default function HomePage() {
             </div>
             {/* Total Paid Card */}
             <motion.div
-              initial={{ opacity: 0 }}
+              initial={playEntranceAnimation ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.2 }}
               className="hidden bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 flex justify-between items-center border border-blue-100 shadow-sm"
@@ -227,7 +232,7 @@ export default function HomePage() {
               {costHistory.map((item, index) => (
                 <motion.div
                   key={item._id}
-                  initial={{ opacity: 0, x: -10 }}
+                  initial={playEntranceAnimation ? { opacity: 0, x: -10 } : false}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.4, delay: index * 0.05 }}
                   whileHover={{ backgroundColor: '#fef3c7', x: 4 }}
