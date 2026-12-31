@@ -271,3 +271,49 @@
 @media(max-width:767px){
   .premium-more-panel{width:100%;max-width:none}
 }
+
+/* Premium Add Cost bottom sheet */
+.add-cost-sheet{
+  background:#F8FAFC!important;
+  border:1px solid #E2E8F0;
+  border-bottom:0;
+  border-radius:28px 28px 0 0!important;
+  box-shadow:0 -14px 34px rgba(15,23,42,.16),inset 0 1px 0 #E2E8F0;
+  color:#0F172A;
+}
+.add-cost-sheet h2{color:#0F172A!important}
+.add-cost-sheet > div:first-child button{color:#64748B!important}
+.add-cost-sheet select,
+.add-cost-sheet input{
+  background:#FFFFFF!important;
+  border:1px solid #CBD5E1!important;
+  border-radius:15px!important;
+  color:#0F172A!important;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.add-cost-sheet select:focus,
+.add-cost-sheet input:focus{
+  border-color:#1E3A8A!important;
+  outline:none!important;
+  box-shadow:0 0 0 3px rgba(30,58,138,.13)!important;
+}
+.add-cost-sheet input:focus + label{
+  color:#1E3A8A!important;
+}
+.add-cost-sheet button[type="submit"]{
+  border:0!important;
+  border-radius:15px!important;
+  background:linear-gradient(180deg,#16A34A 0%,#15803D 100%)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 5px 12px rgba(21,128,61,.22);
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+.add-cost-sheet button[type="submit"]:hover:not(:disabled){
+  filter:brightness(1.04);
+  box-shadow:0 7px 16px rgba(21,128,61,.26);
+}
+.add-cost-sheet button[type="submit"]:disabled{
+  opacity:.62;
+  box-shadow:none;
+}
+
