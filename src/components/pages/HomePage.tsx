@@ -123,7 +123,7 @@ export default function HomePage() {
       <Header />
       <main className="flex-1 w-full px-4 py-5 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-md mx-auto space-y-6">
-          <motion.section initial={playEntranceAnimation ? { opacity: 0, y: 18 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#2563EB] p-5 text-white shadow-xl shadow-blue-950/15">
+          <motion.section initial={playEntranceAnimation ? { opacity: 0, y: 18 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1E3A8A] via-[#2F5CC5] to-[#3B82F6] p-5 text-white shadow-xl shadow-blue-950/15">
             <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full border-[22px] border-white/5" />
             <div className="relative">
               <div className="flex items-center justify-between">
@@ -148,7 +148,7 @@ export default function HomePage() {
                 const balanceAmount = member.amount - perPersonCost;
                 const isCookingToday = member._id === getTodaysCookingMemberId();
                 return (
-                  <motion.div key={member._id} initial={playEntranceAnimation ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: index * 0.05 }} whileHover={{ y: -3, boxShadow: '0 14px 28px rgba(15,23,42,.11)' }} onClick={() => setSelectedMember(member)} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/80 bg-white/65 p-3.5 shadow-[0_12px_28px_rgba(30,58,138,.10)] backdrop-blur-xl transition-all">
+                  <motion.div key={member._id} initial={playEntranceAnimation ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: index * 0.05 }} whileHover={{ y: -3, boxShadow: '0 14px 28px rgba(15,23,42,.11)' }} onClick={() => setSelectedMember(member)} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/90 bg-white/45 p-3.5 shadow-[0_16px_34px_rgba(30,58,138,.16)] backdrop-blur-2xl ring-1 ring-white/35 transition-all">
                     <div className={`${member.color} flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-bold text-white shadow-sm`}>{member.profileImage ? <Image src={member.profileImage} alt={member.name} className="h-full w-full object-cover" /> : member.avatar}</div>
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold text-slate-800">{member.name}</p>{isCookingToday && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-700 ring-1 ring-amber-100">🍳 Cooking Day</span>}</div><p className="mt-1 text-[11px] text-slate-400">Contribution</p><p className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${balanceAmount >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{balanceAmount >= 0 ? 'Balance +₹' : 'Balance −₹'}{Math.abs(balanceAmount).toFixed(2)}</p></div>
                     <div className="text-right"><p className="text-[10px] font-medium text-slate-400">Paid</p><p className="mt-1 text-base font-extrabold text-slate-900 tabular-nums">₹{member.amount.toLocaleString()}</p></div>
