@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Search, Wallet, Receipt, ShoppingBasket, Droplets, Utensils, Store, CalendarDays } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import QRCodeSection from '@/components/QRCodeSection';
@@ -36,6 +36,8 @@ export default function HomePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [showCostSuccessAnimation, setShowCostSuccessAnimation] = useState(false);
+  const [costFilter, setCostFilter] = useState('All');
+  const [costSearch, setCostSearch] = useState('');
   
   // Scroll animation refs
   const containerRef = useRef(null);
@@ -119,135 +121,79 @@ export default function HomePage() {
   return (
     <div ref={containerRef} className="min-h-screen w-full bg-[#F6F8FB] text-slate-800 font-paragraph flex flex-col">
       <Header />
-      <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
+      <main className="flex-1 w-full px-4 py-5 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-md mx-auto space-y-6">
-          {/* Total Contribution Card */}
-          <motion.div
-            initial={playEntranceAnimation ? { opacity: 0, y: 20 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
-            className="rounded-2xl p-6 flex items-center justify-between transition-all border border-white/10 shadow-lg shadow-slate-900/15"
-            style={{ background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)" }}
-          >
-            <div>
-              <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
-              <p className="text-4xl font-bold tabular-nums text-secondary-foreground">₹{availableBalance.toLocaleString()}</p>
-            </div>
-            
-            {/* Calculation Preview */}
-            <div className="text-right text-xs font-medium tabular-nums text-white/90 space-y-2">
-              <div className="flex flex-col gap-1">
-                <div>Total paid = ₹{totalPaid.toLocaleString()}</div>
-                <div>Total cost = ₹{totalCost.toLocaleString()}</div>
-                <div className="border-t border-white/30 my-2"></div>
-                <div className="font-semibold">Available amt = ₹{availableBalance.toLocaleString()}</div>
+          <motion.section initial={playEntranceAnimation ? { opacity: 0, y: 18 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#2563EB] p-5 text-white shadow-xl shadow-blue-950/15">
+            <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full border-[22px] border-white/5" />
+            <div className="relative">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold text-blue-100"><span className="rounded-xl bg-white/10 p-2"><Wallet className="h-4 w-4" /></span>Available Balance</div>
+                <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold tracking-wider text-blue-100">ROOM FUND</span>
               </div>
+              <p className="mt-5 text-[34px] font-extrabold leading-none tracking-tight tabular-nums">₹{availableBalance.toLocaleString()}</p>
+              <p className="mt-2 text-xs text-blue-100/80">Current money left in the room fund</p>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-white/10 bg-white/10 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-blue-100/75">Total paid</p><p className="mt-1 text-lg font-bold tabular-nums">₹{totalPaid.toLocaleString()}</p></div>
+                <div className="rounded-2xl border border-white/10 bg-white/10 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-blue-100/75">Total cost</p><p className="mt-1 text-lg font-bold tabular-nums">₹{totalCost.toLocaleString()}</p></div>
+              </div>
+              <div className="mt-3 flex justify-between border-t border-white/15 pt-3 text-[11px] text-blue-100/80"><span>Paid − Expenses</span><span className="font-bold text-white tabular-nums">₹{availableBalance.toLocaleString()}</span></div>
             </div>
-          </motion.div>
+          </motion.section>
 
-          {/* Payer Amount Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="space-y-4"
-          >
-            <h2 className="text-sm font-medium text-gray-700">Payer Amount</h2>
-
-            {/* Member Cards List */}
-            <div className="space-y-3 mb-4">
+          <motion.section initial={playEntranceAnimation ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08 }} className="space-y-3">
+            <div className="flex items-end justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">Members overview</p><h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900">Payer Amount</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-500">{members.length} members</span></div>
+            <div className="space-y-3">
               {members.map((member, index) => {
                 const perPersonCost = members.length > 0 ? totalCost / members.length : 0;
                 const balanceAmount = member.amount - perPersonCost;
-                const todaysCookingMemberId = getTodaysCookingMemberId();
-                const isCookingToday = member._id === todaysCookingMemberId;
-                
+                const isCookingToday = member._id === getTodaysCookingMemberId();
                 return (
-                  <motion.div
-                    key={member._id}
-                    initial={playEntranceAnimation ? { opacity: 0, x: -20 } : false}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: index * 0.08 }}
-                    whileHover={{ x: 4, boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)' }}
-                    onClick={() => setSelectedMember(member)}
-                    className="rounded-2xl p-4 shadow-sm flex flex-col transition-all cursor-pointer bg-white border border-slate-200"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className={`${member.color} w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm overflow-hidden flex-shrink-0`}>
-                          {member.profileImage ? (
-                            <Image src={member.profileImage} alt={member.name} className="w-full h-full object-cover" />
-                          ) : (
-                            member.avatar
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{member.name}</p>
-                          <p className="text-xs text-gray-500">Paid</p>
-                        </div>
-                      </div>
-                      <div className="text-right flex-shrink-0 ml-2">
-                        <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
-                        <p className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${balanceAmount >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{balanceAmount >= 0 ? "+₹" : "-₹"}{Math.abs(balanceAmount).toFixed(2)}</p>
-                      </div>
-                    </div>
-                    {isCookingToday && (
-                      <motion.div
-                        animate={{ opacity: [1, 0.4, 1] }}
-                        transition={{ duration: 0.8, repeat: Infinity }}
-                        className="bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full self-start mt-2 inline-block"
-                      >
-                        🍳 Cooking Day
-                      </motion.div>
-                    )}
+                  <motion.div key={member._id} initial={playEntranceAnimation ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: index * 0.05 }} whileHover={{ y: -2, boxShadow: '0 10px 24px rgba(15,23,42,.07)' }} onClick={() => setSelectedMember(member)} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_3px_12px_rgba(15,23,42,.035)] transition-all">
+                    <div className={`${member.color} flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-bold text-white shadow-sm`}>{member.profileImage ? <Image src={member.profileImage} alt={member.name} className="h-full w-full object-cover" /> : member.avatar}</div>
+                    <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-bold text-slate-800">{member.name}</p>{isCookingToday && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-700 ring-1 ring-amber-100">🍳 Cooking Day</span>}</div><p className="mt-1 text-[11px] text-slate-400">Contribution</p><p className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${balanceAmount >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{balanceAmount >= 0 ? 'Balance +₹' : 'Balance −₹'}{Math.abs(balanceAmount).toFixed(2)}</p></div>
+                    <div className="text-right"><p className="text-[10px] font-medium text-slate-400">Paid</p><p className="mt-1 text-base font-extrabold text-slate-900 tabular-nums">₹{member.amount.toLocaleString()}</p></div>
                   </motion.div>
                 );
               })}
+              {members.length === 0 && <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-400">No members to show yet.</div>}
             </div>
-            {/* Total Paid Card */}
-            <motion.div
-              initial={playEntranceAnimation ? { opacity: 0 } : false}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="hidden bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 flex justify-between items-center border border-blue-100 shadow-sm"
-            >
-              <span className="text-sm font-semibold text-gray-700">Total Paid</span>
-              <span className="text-2xl font-bold text-gray-900">₹{totalPaid.toLocaleString()}</span>
-            </motion.div>
-          </motion.div>
+          </motion.section>
 
-          {/* Cost History Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-slate-800">Cost • Total Cost History</h3>
-              <span className="text-sm font-bold tabular-nums text-rose-700">= ₹{totalCost.toLocaleString()}</span>
+          <motion.section initial={playEntranceAnimation ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }} className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_5px_22px_rgba(15,23,42,.045)]">
+            <div className="p-4 pb-3">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-500">Expense tracker</p><h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900">Cost History</h2></div><div className="rounded-2xl bg-rose-50 px-3 py-2 text-right"><p className="text-[9px] font-bold uppercase tracking-wider text-rose-400">Total spent</p><p className="text-base font-extrabold text-rose-700 tabular-nums">₹{totalCost.toLocaleString()}</p></div></div>
+              <div className="relative mt-4"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={costSearch} onChange={(e) => setCostSearch(e.target.value)} placeholder="Search item or payer..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100" /></div>
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{['All', 'Grocery', 'Water', 'Cooking', 'Other'].map((filter) => <button key={filter} onClick={() => setCostFilter(filter)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[10px] font-bold transition-colors ${costFilter === filter ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{filter}</button>)}</div>
             </div>
-
-            <div className="space-y-3">
-              {costHistory.map((item, index) => (
-                <motion.div
-                  key={item._id}
-                  initial={playEntranceAnimation ? { opacity: 0, x: -10 } : false}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05 }}
-                  whileHover={{ backgroundColor: '#F8FAFC', x: 2 }}
-                  onClick={() => setSelectedEntry(item)}
-                  className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-all border-[#000000ff] border border-none"
-                >
-                  <span className="text-gray-700">
-                    {item.transactionDate} • {item.buyer}
-                  </span>
-                  <span className="text-slate-900 font-bold tabular-nums">₹{item.amount.toLocaleString()}</span>
-                </motion.div>
-              ))}
+            <div className="border-t border-slate-100 px-4 py-2"><div className="mb-2 flex items-center justify-between text-[10px] font-medium text-slate-400"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />Recent transactions</span><span>{costHistory.length} entries</span></div>
+              <div className="space-y-1">
+                {costHistory.filter((item) => {
+                  const reason = String(item.reason || '').toLowerCase();
+                  const query = `${reason} ${String(item.buyer || '').toLowerCase()} ${item.transactionDate || ''}`.toLowerCase();
+                  const matchesSearch = query.includes(costSearch.toLowerCase());
+                  const matchesFilter = costFilter === 'All' || (costFilter === 'Grocery' && /grocery|vegetable|fruit|market|ration|food/.test(reason)) || (costFilter === 'Water' && /water|aqua|can/.test(reason)) || (costFilter === 'Cooking' && /cooking|gas|cylinder/.test(reason)) || (costFilter === 'Other' && !/grocery|vegetable|fruit|market|ration|food|water|aqua|can|cooking|gas|cylinder/.test(reason));
+                  return matchesSearch && matchesFilter;
+                }).map((item, index) => {
+                  const reason = String(item.reason || '').toLowerCase();
+                  const isWater = /water|aqua|can/.test(reason);
+                  const isFood = /grocery|vegetable|fruit|market|ration|food/.test(reason);
+                  const isCooking = /cooking|gas|cylinder/.test(reason);
+                  const ItemIcon = isWater ? Droplets : isFood ? ShoppingBasket : isCooking ? Utensils : Store;
+                  const iconStyle = isWater ? 'bg-sky-50 text-sky-600' : isFood ? 'bg-emerald-50 text-emerald-600' : isCooking ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500';
+                  return <motion.button type="button" key={item._id} initial={playEntranceAnimation ? { opacity: 0, x: -8 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: index * 0.03 }} whileHover={{ backgroundColor: '#F8FAFC' }} onClick={() => setSelectedEntry(item)} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors">
+                    <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><ItemIcon className="h-[17px] w-[17px]" /></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-slate-800">{item.reason || 'Room expense'}</span><span className="mt-1 block truncate text-[10px] text-slate-400">{item.transactionDate} · {item.buyer}</span></span>
+                    <span className="text-right"><span className="block text-sm font-extrabold text-slate-900 tabular-nums">₹{Number(item.amount || 0).toLocaleString()}</span><span className="mt-1 block text-[9px] font-semibold text-slate-400">View details</span></span>
+                  </motion.button>;
+                })}
+                {costHistory.filter((item) => {
+                  const reason = String(item.reason || '').toLowerCase();
+                  const query = `${reason} ${String(item.buyer || '').toLowerCase()} ${item.transactionDate || ''}`.toLowerCase();
+                  return query.includes(costSearch.toLowerCase()) && (costFilter === 'All' || (costFilter === 'Grocery' && /grocery|vegetable|fruit|market|ration|food/.test(reason)) || (costFilter === 'Water' && /water|aqua|can/.test(reason)) || (costFilter === 'Cooking' && /cooking|gas|cylinder/.test(reason)) || (costFilter === 'Other' && !/grocery|vegetable|fruit|market|ration|food|water|aqua|can|cooking|gas|cylinder/.test(reason)));
+                }).length === 0 && <div className="py-8 text-center"><Receipt className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-xs font-semibold text-slate-500">No matching expenses</p><p className="mt-1 text-[10px] text-slate-400">Try another search or category.</p></div>}
+              </div>
             </div>
-          </motion.div>
+          </motion.section>
         </div>
       </main>
       {/* Floating Add Cost Button with Bag Animation */}
