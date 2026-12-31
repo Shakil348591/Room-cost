@@ -122,19 +122,44 @@ export default {
         ...history.filter(x => x && ["user", "model"].includes(x.role) && typeof x.text === "string").map(x => ({ role: x.role, parts: [{ text: x.text.slice(0, 2000) }] })),
         { role: "user", parts: [{ text: message }] },
       ];
-      const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          generationConfig: { maxOutputTokens: 900 },
-        }),
-      });
-      const aiData = await aiResponse.json();
-      if (!aiResponse.ok) {
-        console.error("Gemini request failed", aiResponse.status, JSON.stringify(aiData).slice(0, 800));
-        return json({ error: "AI service अभी जवाब नहीं दे पाया। थोड़ी देर बाद फिर कोशिश करें।" }, 502);
+      const geminiPayload = {
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { maxOutputTokens: 900 },
+      };
+
+      // Retry temporary overloads, then automatically switch to the lighter model.
+      const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+      async function askGemini(model) {
+        let lastStatus = 0;
+        let lastData = {};
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 900 * attempt));
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(geminiPayload),
+          });
+          const raw = await response.text();
+          let data = {};
+          try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: { message: raw.slice(0, 300) } }; }
+          if (response.ok) return { response, data, model };
+          lastStatus = response.status;
+          lastData = data;
+          if (!retryableStatuses.has(response.status)) break;
+        }
+        return { response: { ok: false, status: lastStatus }, data: lastData, model };
+      }
+
+      let geminiResult = await askGemini(MODEL);
+      if (!geminiResult.response.ok && retryableStatuses.has(geminiResult.response.status)) {
+        console.warn("Primary Gemini model unavailable; trying fallback model", geminiResult.response.status);
+        geminiResult = await askGemini("gemini-3.5-flash-lite");
+      }
+      const aiData = geminiResult.data;
+      if (!geminiResult.response.ok) {
+        console.error("Gemini request failed", geminiResult.response.status, JSON.stringify(aiData).slice(0, 800));
+        return json({ error: "AI सेवा अभी व्यस्त है। थोड़ी देर बाद फिर कोशिश करें।" }, 502);
       }
       const answer = (aiData.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
       if (!answer) return json({ error: "AI से खाली जवाब मिला। दोबारा पूछें।" }, 502);
