@@ -4,13 +4,13 @@ import { Home, Plus, CalendarDays, MoreHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 type NavItem = 'home'|'add'|'monthly'|'more';
 export default function BottomNavigation(){
- const location=useLocation();const navigate=useNavigate();const {roomId=''}=useParams();const isReport=location.pathname.endsWith('/monthly-report');const [active,setActive]=useState<NavItem>(isReport?'monthly':'home');
+ const location=useLocation();const navigate=useNavigate();const {roomId=''}=useParams();const isReport=location.pathname.endsWith('/monthly-report');const isMore=location.pathname.endsWith('/more');const [active,setActive]=useState<NavItem>(isReport?'monthly':isMore?'more':'home');
  if(!location.pathname.startsWith('/room/')||location.pathname.endsWith('/admin'))return null;
  const closeMore=()=>window.dispatchEvent(new Event('room-cost:close-more'));
  const openAdd=()=>{closeMore();setActive('add');window.dispatchEvent(new Event('room-cost:open-add'))};
- const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');window.dispatchEvent(new Event('room-cost:open-more'))};
+ const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');if(!isMore)navigate('/room/'+roomId+'/more')};
  const openMonthly=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('monthly');navigate('/room/'+roomId+'/monthly-report')};
- const goHome=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('home');if(isReport)navigate('/room/'+roomId);else window.scrollTo({top:0,behavior:'smooth'})};
+ const goHome=()=>{closeMore();window.dispatchEvent(new Event('room-cost:close-add'));setActive('home');if(isReport||isMore)navigate('/room/'+roomId);else window.scrollTo({top:0,behavior:'smooth'})};
  const cls=(v:NavItem)=>'premium-nav-item'+(active===v?' is-active':'');
  return <nav className="premium-bottom-nav" aria-label="Main navigation">
  <motion.button type="button" className={cls('home')} whileTap={{scale:.96}} onClick={goHome} aria-label="Home" aria-pressed={active==='home'}>{active==='home'&&<motion.span className="premium-nav-active-bg" layoutId="premium-nav-active"/>}<Home/><span>Home</span></motion.button>
