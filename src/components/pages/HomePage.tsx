@@ -117,7 +117,7 @@ export default function HomePage() {
   };
 
   return (
-    <div ref={containerRef} className="min-h-screen w-full bg-blue-100 text-gray-800 font-paragraph flex flex-col">
+    <div ref={containerRef} className="min-h-screen w-full bg-[#F6F8FB] text-slate-800 font-paragraph flex flex-col">
       <Header />
       <main className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-24">
         <div className="w-full max-w-md mx-auto space-y-6">
@@ -127,20 +127,20 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
-            className="rounded-2xl p-6 flex items-center justify-between transition-all border-[#000000ff] border border-none shadow-[0px_1px_5px_0px_#000000] mix-blend-normal"
-            style={{ background: "linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)" }}
+            className="rounded-2xl p-6 flex items-center justify-between transition-all border border-white/10 shadow-lg shadow-slate-900/15"
+            style={{ background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)" }}
           >
             <div>
               <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
-              <p className="text-4xl font-bold text-secondary-foreground">₹{availableBalance.toLocaleString()}</p>
+              <p className="text-4xl font-bold tabular-nums text-secondary-foreground">₹{availableBalance.toLocaleString()}</p>
             </div>
             
             {/* Calculation Preview */}
-            <div className="text-right text-xs text-secondary-foreground space-y-1">
+            <div className="text-right text-xs font-medium tabular-nums text-white/90 space-y-2">
               <div className="flex flex-col gap-1">
                 <div>Total paid = ₹{totalPaid.toLocaleString()}</div>
                 <div>Total cost = ₹{totalCost.toLocaleString()}</div>
-                <div className="border-t border-secondary-foreground my-1"></div>
+                <div className="border-t border-white/30 my-2"></div>
                 <div className="font-semibold">Available amt = ₹{availableBalance.toLocaleString()}</div>
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function HomePage() {
                     transition={{ duration: 0.5, delay: index * 0.08 }}
                     whileHover={{ x: 4, boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)' }}
                     onClick={() => setSelectedMember(member)}
-                    className="rounded-lg p-4 shadow-sm flex flex-col transition-all cursor-pointer bg-white border border-dashed border-black"
+                    className="rounded-2xl p-4 shadow-sm flex flex-col transition-all cursor-pointer bg-white border border-slate-200"
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-3 flex-1">
@@ -196,7 +196,7 @@ export default function HomePage() {
                       <motion.div
                         animate={{ opacity: [1, 0.4, 1] }}
                         transition={{ duration: 0.8, repeat: Infinity }}
-                        className="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full self-start mt-2 inline-block"
+                        className="bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full self-start mt-2 inline-block"
                       >
                         🍳 Cooking Day
                       </motion.div>
@@ -222,11 +222,11 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="bg-yellow-50 rounded-lg p-4 border border-yellow-200"
+            className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-yellow-900">Cost • Total Cost History</h3>
-              <span className="text-sm font-semibold text-red-600">= ₹{totalCost.toLocaleString()}</span>
+              <h3 className="text-sm font-bold text-slate-800">Cost • Total Cost History</h3>
+              <span className="text-sm font-bold tabular-nums text-rose-700">= ₹{totalCost.toLocaleString()}</span>
             </div>
 
             <div className="space-y-3">
@@ -236,14 +236,14 @@ export default function HomePage() {
                   initial={playEntranceAnimation ? { opacity: 0, x: -10 } : false}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.4, delay: index * 0.05 }}
-                  whileHover={{ backgroundColor: '#fef3c7', x: 4 }}
+                  whileHover={{ backgroundColor: '#F8FAFC', x: 2 }}
                   onClick={() => setSelectedEntry(item)}
                   className="flex items-center justify-between text-sm p-2 rounded cursor-pointer transition-all border-[#000000ff] border border-none"
                 >
                   <span className="text-gray-700">
                     {item.transactionDate} • {item.buyer}
                   </span>
-                  <span className="text-gray-800 font-medium">₹{item.amount}</span>
+                  <span className="text-slate-900 font-bold tabular-nums">₹{item.amount.toLocaleString()}</span>
                 </motion.div>
               ))}
             </div>
