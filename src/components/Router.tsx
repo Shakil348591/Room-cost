@@ -9,6 +9,7 @@ import RoomAdminPage from '@/components/pages/RoomAdminPage';
 import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
 import MasterAdminPage from '@/components/pages/MasterAdminPage';
 import BottomNavigation from '@/components/BottomNavigation';
+import CommonHeader from '@/components/CommonHeader';
 import LoadingScreen from '@/components/LoadingScreen';
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
@@ -54,8 +55,9 @@ const Layout = () => {
   const showNavigation = location.pathname.startsWith('/room/') && !location.pathname.endsWith('/admin');
   const roomMatch = location.pathname.match(/^\/room\/([^/]+)/);
   const roomId = roomMatch?.[1] || '';
-  const content = <Outlet />;
-  return <><ScrollToTop />{roomId ? <RoomAccessGuard roomId={roomId}>{content}</RoomAccessGuard> : content}{showNavigation && !location.pathname.endsWith('/deactivated') && <BottomNavigation />}</>;
+  const hideHeader = location.pathname === '/' || location.pathname === '/forgot-password';
+  const content = <><Outlet /></>;
+  return <><ScrollToTop />{!hideHeader && <CommonHeader />}{roomId ? <RoomAccessGuard roomId={roomId}>{content}</RoomAccessGuard> : content}{showNavigation && !location.pathname.endsWith('/deactivated') && <BottomNavigation />}</>;
 };
 
 const router = createHashRouter([
