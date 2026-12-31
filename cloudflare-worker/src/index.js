@@ -1,6 +1,8 @@
 const ALLOWED_ORIGIN = "https://shakil348591.github.io";
 const PROJECT_ID = "room-602-ration";
 const MODEL = "gemini-3.8-flash";
+// Firebase Web API key is public Firebase app configuration, not a server secret.
+const FIREBASE_WEB_API_KEY = "AIzaSyDNrQ0ipD8wKgVcUBHGBqi14FKVK3L-Mro";
 
 function json(data, status = 200, origin = ALLOWED_ORIGIN) {
   return new Response(JSON.stringify(data), {
@@ -98,7 +100,7 @@ export default {
       if (!Array.isArray(room.memberUids) || !room.memberUids.length) {
         return json({ error: "Room membership could not be verified." }, 403);
       }
-      const userLookup = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
+      const userLookup = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ idToken: token }),
