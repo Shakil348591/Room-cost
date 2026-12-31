@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, MessageCircle, ShieldCheck, Users, ArrowLeft, FileText, LogOut } from 'lucide-react';
+import { MessageCircle, ShieldCheck, Users, ArrowLeft, FileText, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ResetDownloadModal from '@/components/ResetDownloadModal';
 import { auth } from '@/lib/firebase';
