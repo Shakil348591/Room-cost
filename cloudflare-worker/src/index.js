@@ -128,32 +128,29 @@ export default {
         generationConfig: { maxOutputTokens: 900 },
       };
 
-      // Retry temporary overloads, then automatically switch to the lighter model.
+      // Fast path: one primary request, then one fallback request on temporary overload.
       const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+
       async function askGemini(model) {
-        let lastStatus = 0;
-        let lastData = {};
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 900 * attempt));
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(geminiPayload),
-          });
-          const raw = await response.text();
-          let data = {};
-          try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: { message: raw.slice(0, 300) } }; }
-          if (response.ok) return { response, data, model };
-          lastStatus = response.status;
-          lastData = data;
-          if (!retryableStatuses.has(response.status)) break;
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(geminiPayload),
+        });
+
+        const raw = await response.text();
+        let data = {};
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          data = { error: { message: raw.slice(0, 300) } };
         }
-        return { response: { ok: false, status: lastStatus }, data: lastData, model };
+        return { response, data, model };
       }
 
       let geminiResult = await askGemini(MODEL);
       if (!geminiResult.response.ok && retryableStatuses.has(geminiResult.response.status)) {
-        console.warn("Primary Gemini model unavailable; trying fallback model", geminiResult.response.status);
+        console.warn("Primary Gemini model unavailable; immediately trying fallback model", geminiResult.response.status);
         geminiResult = await askGemini("gemini-3.5-flash-lite");
       }
       const aiData = geminiResult.data;
