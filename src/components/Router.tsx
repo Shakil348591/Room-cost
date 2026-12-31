@@ -8,6 +8,7 @@ import RoomPage from '@/components/pages/RoomPage';
 import RoomAdminPage from '@/components/pages/RoomAdminPage';
 import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
 import MorePage from '@/components/pages/MorePage';
+import CustomerCarePage from '@/components/pages/CustomerCarePage';
 import MasterAdminPage from '@/components/pages/MasterAdminPage';
 import BottomNavigation from '@/components/BottomNavigation';
 import CommonHeader from '@/components/CommonHeader';
@@ -70,6 +71,7 @@ const router = createHashRouter([
     { path: 'room/:roomId/admin', element: <RoomAdminPage /> },
     { path: 'room/:roomId/monthly-report', element: <MonthlyReportPage /> },
     { path: 'room/:roomId/more', element: <MorePage /> },
+    { path: 'room/:roomId/customer-care', element: <CustomerCarePage /> },
     { path: 'master-admin', element: <MasterAdminPage /> },
     { path: '*', element: <Navigate to="/" replace /> },
   ]},
