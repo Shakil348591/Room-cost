@@ -189,7 +189,7 @@ export default function HomePage() {
                       </div>
                       <div className="text-right flex-shrink-0 ml-2">
                         <p className="text-lg font-bold text-green-600">₹{member.amount}</p>
-                        <p className="text-xs text-gray-600 mt-1">[₹{balanceAmount >= 0 ? '+' : ''}{balanceAmount.toFixed(2)}]</p>
+                        <p className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${balanceAmount >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{balanceAmount >= 0 ? "+₹" : "-₹"}{Math.abs(balanceAmount).toFixed(2)}</p>
                       </div>
                     </div>
                     {isCookingToday && (
