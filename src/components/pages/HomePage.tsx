@@ -127,7 +127,7 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             whileHover={{ y: -4, boxShadow: '0 12px 24px rgba(0, 0, 0, 0.15)' }}
-            className="rounded-2xl p-6 bg-[#ad895bff] flex items-center justify-between transition-all border-[#000000ff] border border-none shadow-[0px_1px_5px_0px_#000000] mix-blend-normal"
+            className="rounded-2xl p-6 bg-gradient-to-r from-[#1E3A8A] to-[#3B82F6] flex items-center justify-between transition-all border-[#000000ff] border border-none shadow-[0px_1px_5px_0px_#000000] mix-blend-normal"
           >
             <div>
               <h3 className="text-sm mb-2 text-primary-foreground">Available Balance</h3>
