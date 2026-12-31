@@ -5,37 +5,233 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Room Cost Loader</title>
   <style>
-    *{box-sizing:border-box}
-    html,body{width:100%;height:100%;margin:0}
-    body{display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-    .wrapper{display:flex;flex-direction:column;align-items:center;gap:26px}
-    .scene{width:72px;height:72px;perspective:720px}
-    .cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:spin3D 2.6s infinite cubic-bezier(.37,0,.23,1)}
-    .face{position:absolute;display:flex;width:72px;height:72px;align-items:center;justify-content:center;overflow:hidden;border:1.5px solid rgba(255,255,255,.55);border-radius:16px;color:#fff;font-size:30px;font-weight:800;background:linear-gradient(145deg,rgba(255,255,255,.22),transparent 45%),linear-gradient(135deg,#22c55e 0%,#16a34a 55%,#14532d 100%);box-shadow:inset 0 2px 6px rgba(255,255,255,.35),inset 0 -4px 10px rgba(6,78,59,.45),0 0 24px rgba(34,197,94,.32);backface-visibility:visible}
-    .face:after{position:absolute;top:-120%;left:-120%;width:70%;height:320%;content:"";transform:rotate(28deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);animation:faceShine 2.6s infinite ease-in-out}
-    .front{transform:translateZ(36px)}.back{transform:rotateY(180deg) translateZ(36px)}.right{transform:rotateY(90deg) translateZ(36px)}.left{transform:rotateY(-90deg) translateZ(36px)}.top{transform:rotateX(90deg) translateZ(36px)}.bottom{transform:rotateX(-90deg) translateZ(36px)}
-    .shadow{width:56px;height:11px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(21,128,61,.36) 0%,rgba(21,128,61,0) 75%);filter:blur(3px);animation:shadowPulse 2.6s infinite cubic-bezier(.37,0,.23,1)}
-    .loading-text{background:linear-gradient(90deg,#14532d 0%,#22c55e 45%,#15803d 90%);background-size:220% 100%;background-clip:text;color:transparent;-webkit-background-clip:text;font-size:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;animation:textShimmer 2.2s linear infinite}
-    .dots:after{content:"";animation:dots 1.5s infinite steps(4,end)}
-    @keyframes spin3D{0%{transform:translateY(0) rotateX(12deg) rotateY(0deg) scale(1)}25%{transform:translateY(-10px) rotateX(102deg) rotateY(90deg) scale(1.04)}50%{transform:translateY(-18px) rotateX(192deg) rotateY(180deg) scale(1.06)}75%{transform:translateY(-9px) rotateX(282deg) rotateY(270deg) scale(1.03)}100%{transform:translateY(0) rotateX(372deg) rotateY(360deg) scale(1)}}
-    @keyframes faceShine{0%,60%{left:-120%}100%{left:180%}}
-    @keyframes shadowPulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(.58);opacity:.18}}
-    @keyframes textShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
-    @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-    @media(prefers-reduced-motion:reduce){.cube,.face:after,.shadow,.loading-text,.dots:after{animation:none}}
+    :root {
+      --cube-size: 72px;
+      --half-size: 36px;
+      --accent-light: #22c55e;
+      --accent-mid: #16a34a;
+      --accent-dark: #14532d;
+      --text-gradient: linear-gradient(90deg, #14532d 0%, #22c55e 45%, #15803d 90%);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .scene {
+      width: var(--cube-size);
+      height: var(--cube-size);
+      perspective: 720px;
+    }
+
+    .cube {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+      animation: spin3D 2.6s infinite cubic-bezier(.37, 0, .23, 1);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, .55);
+      border-radius: 16px;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, .22), transparent 45%),
+        linear-gradient(135deg, var(--accent-light) 0%, var(--accent-mid) 55%, var(--accent-dark) 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, .35),
+        inset 0 -4px 10px rgba(6, 78, 59, .45),
+        0 0 24px rgba(34, 197, 94, .32);
+      backface-visibility: visible;
+    }
+
+    .face::after {
+      position: absolute;
+      top: -120%;
+      left: -120%;
+      width: 70%;
+      height: 320%;
+      content: "";
+      transform: rotate(28deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .32), transparent);
+      animation: faceShine 2.6s infinite ease-in-out;
+    }
+
+    .front  { transform: translateZ(var(--half-size)); }
+    .back   { transform: rotateY(180deg) translateZ(var(--half-size)); }
+    .right  { transform: rotateY(90deg) translateZ(var(--half-size)); }
+    .left   { transform: rotateY(-90deg) translateZ(var(--half-size)); }
+    .top    { transform: rotateX(90deg) translateZ(var(--half-size)); }
+    .bottom { transform: rotateX(-90deg) translateZ(var(--half-size)); }
+
+    .shadow {
+      width: 56px;
+      height: 11px;
+      margin-top: 8px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(21, 128, 61, .36) 0%, rgba(21, 128, 61, 0) 75%);
+      filter: blur(3px);
+      animation: shadowPulse 2.6s infinite cubic-bezier(.37, 0, .23, 1);
+    }
+
+    .loading-text {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      min-height: 22px;
+      gap: 2px;
+      background: var(--text-gradient);
+      background-size: 220% 100%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      animation: textShimmer 2.2s linear infinite;
+      transition: opacity .28s ease, transform .28s ease;
+    }
+
+    .loading-text.is-switching {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .dots span {
+      opacity: 0;
+      animation: dotFade 1.5s infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: .25s; }
+    .dots span:nth-child(3) { animation-delay: .5s; }
+
+    @keyframes spin3D {
+      0%   { transform: translateY(0) rotateX(12deg) rotateY(0deg) scale(1); }
+      25%  { transform: translateY(-10px) rotateX(102deg) rotateY(90deg) scale(1.04); }
+      50%  { transform: translateY(-18px) rotateX(192deg) rotateY(180deg) scale(1.06); }
+      75%  { transform: translateY(-9px) rotateX(282deg) rotateY(270deg) scale(1.03); }
+      100% { transform: translateY(0) rotateX(372deg) rotateY(360deg) scale(1); }
+    }
+
+    @keyframes faceShine {
+      0%, 60% { left: -120%; }
+      100%    { left: 180%; }
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: .55; }
+      50%      { transform: scale(.58); opacity: .18; }
+    }
+
+    @keyframes textShimmer {
+      0%   { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+
+    @keyframes dotFade {
+      0%, 20% { opacity: 0; }
+      40%, 80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cube, .face::after, .shadow, .loading-text, .dots span { animation: none; }
+      .cube { transform: rotateX(12deg) rotateY(0deg); }
+      .dots span { opacity: 1; }
+    }
   </style>
 </head>
 <body>
   <div class="wrapper" role="status" aria-live="polite">
     <div class="scene" aria-hidden="true">
       <div class="cube">
-        <div class="face front">₹</div><div class="face back">₹</div>
-        <div class="face right">+</div><div class="face left">−</div>
-        <div class="face top">₹</div><div class="face bottom">₹</div>
+        <div class="face front">₹</div>
+        <div class="face back">₹</div>
+        <div class="face right">+</div>
+        <div class="face left">−</div>
+        <div class="face top">₹</div>
+        <div class="face bottom">₹</div>
       </div>
     </div>
     <div class="shadow" aria-hidden="true"></div>
-    <div class="loading-text">Calculating Costs<span class="dots"></span></div>
+    <div class="loading-text" id="loadingText">
+      <span id="loadingLabel">Calculating Room Cost</span><span class="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+    </div>
   </div>
+
+  <script>
+    (() => {
+      const steps = [
+        "Identifing Room Data",
+        "Security checking",
+        "Calculating Room Cost",
+        "Calculating Member",
+        "Calculating Member hisory",
+        "Calculating Paid Amount",
+        "Calculating all system"
+      ];
+      const stepDurationMs = 1500;
+      const labelEl = document.getElementById("loadingLabel");
+      const textEl = document.getElementById("loadingText");
+      const dotsEl = textEl.querySelector(".dots");
+
+      let index = 0;
+      let isStopped = false;
+
+      function cycleNext() {
+        if (isStopped) return;
+        textEl.classList.add("is-switching");
+
+        setTimeout(() => {
+          if (isStopped) return;
+          index = (index + 1) % steps.length;
+          labelEl.textContent = steps[index];
+          textEl.classList.remove("is-switching");
+        }, 280);
+      }
+
+      const timerId = setInterval(cycleNext, stepDurationMs);
+
+      window.RoomCostLoader = {
+        stop(finalText = "Completed") {
+          isStopped = true;
+          clearInterval(timerId);
+          labelEl.textContent = finalText;
+          textEl.classList.remove("is-switching");
+          if (dotsEl) dotsEl.style.display = "none";
+        },
+        setSteps(newSteps) {
+          if (!Array.isArray(newSteps) || !newSteps.length) return;
+          steps.splice(0, steps.length, ...newSteps);
+          index = 0;
+          labelEl.textContent = steps[0];
+        }
+      };
+    })();
+  </script>
 </body>
 </html>
