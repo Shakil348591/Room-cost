@@ -6,7 +6,6 @@ import {ChartNoAxesColumnIncreasing,CalendarDays} from 'lucide-react';
 import {auth,db} from '@/lib/firebase';
 import {AnimatePresence} from 'framer-motion';
 import {X} from 'lucide-react';
-import ContactMenu from '@/components/ContactMenu';
 
 type MonthlyReport={id:string;monthKey?:string;monthLabel?:string;totalCost?:number;expenseCount?:number};
 type ExpenseRecord={id:string;title?:string;reason?:string;amount?:number;paidByName?:string;createdAt?:{toDate?:()=>Date}};
@@ -40,7 +39,6 @@ export default function MonthlyReportPage(){
  const max=Math.max(1,...monthData.map(m=>m.total));const total=monthData.reduce((s,m)=>s+m.total,0);const count=monthData.reduce((s,m)=>s+m.count,0);
  const years=useMemo(()=>{const found=new Set(reports.map(r=>Number(r.id.slice(0,4))).filter(Number.isFinite));expenses.forEach(e=>{const d=e.createdAt?.toDate?.();if(d)found.add(d.getFullYear())});found.add(new Date().getFullYear());return [...found].sort((a,b)=>b-a)},[reports,expenses]);
  return <><main className="min-h-screen bg-[#F7F7FB] px-4 py-6 pb-28 text-gray-800 font-paragraph"><div className="mx-auto w-full max-w-md space-y-5">
-  <div className="flex items-center justify-between"><span className="text-sm font-semibold text-blue-800">{room?.name||'Room'}</span><ContactMenu roomId={roomId} roomName={room?.name||'Room'} members={members} expenses={expenses}/></div>
   <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#25245F] via-[#5140A5] to-[#98466F] p-5 text-white shadow-xl shadow-indigo-200/70">
    <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl"/>
    <div className="pointer-events-none absolute -bottom-16 left-10 h-40 w-40 rounded-full bg-fuchsia-300/20 blur-2xl"/>
