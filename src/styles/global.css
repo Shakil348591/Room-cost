@@ -180,3 +180,24 @@
 .auth-layout-simple .auth-brand-simple .auth-brand-icon{width:46px;height:46px;border:1px solid #dce6f2;border-radius:15px;background:#fff;color:#527cae;box-shadow:0 5px 18px #263b5510}
 .auth-layout-simple .auth-card-wrap{flex:0 0 auto}
 @media(max-width:480px){.auth-layout-simple{min-height:calc(100svh - 48px);gap:20px}.auth-layout-simple .auth-brand-simple{font-size:16px}.auth-layout-simple .auth-card{padding:23px 18px}}
+
+/* App-wide tactile feedback for interactive controls */
+:where(button:not(.premium-nav-item), a[href], [role="button"], input[type="button"], input[type="submit"], input[type="reset"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition-property: transform, box-shadow, filter;
+  transition-duration: 140ms;
+  transition-timing-function: cubic-bezier(.2,.8,.2,1);
+}
+:where(button:not(.premium-nav-item), a[href], [role="button"], input[type="button"], input[type="submit"], input[type="reset"]):active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(.97);
+  filter: brightness(.97);
+}
+:where(button:not(.premium-nav-item), a[href], [role="button"], input[type="button"], input[type="submit"], input[type="reset"]):focus-visible {
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(.premium-nav-item), a[href], [role="button"], input[type="button"], input[type="submit"], input[type="reset"]) {
+    transition-duration: 0.01ms;
+  }
+}
