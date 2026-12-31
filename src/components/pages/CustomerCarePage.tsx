@@ -1,12 +1,86 @@
-import React from 'react';
-import {useParams} from 'react-router-dom';
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Bot, Send, Sparkles, CircleHelp, Wallet, Bug, MessageCircle, ShieldCheck } from 'lucide-react';
 
-export default function CustomerCarePage(){
-  const {roomId=''}=useParams();
-  return <main className="min-h-[calc(100dvh-64px)] bg-blue-100 px-4 pb-28 pt-5 text-slate-800">
-    <div className="mx-auto w-full max-w-md">
-      <h1 className="text-2xl font-bold">Customer Care</h1>
-      <p className="mt-1 text-sm text-slate-500">Customer care page</p>
-    </div>
-  </main>;
+type ChatMessage = { id: number; role: 'user' | 'assistant'; text: string };
+
+const suggestions = [
+  { icon: Wallet, label: 'मेरा बैलेंस समझाओ', prompt: 'मेरा रूम बैलेंस कैसे समझूँ?' },
+  { icon: CircleHelp, label: 'वेबसाइट कैसे इस्तेमाल करें?', prompt: 'मुझे Room Cost वेबसाइट इस्तेमाल करना सिखाओ।' },
+  { icon: Bug, label: 'मुझे एक समस्या है', prompt: 'मुझे वेबसाइट में एक समस्या आ रही है।' },
+];
+
+export default function CustomerCarePage() {
+  const { roomId = '' } = useParams();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const sendMessage = (value = draft) => {
+    const text = value.trim();
+    if (!text) return;
+    setMessages(current => [...current, { id: Date.now(), role: 'user', text }]);
+    setDraft('');
+    setNotice('AI कनेक्शन अभी सेट होना बाकी है। Gemini API कनेक्ट होने के बाद यहाँ असली AI जवाब देगा।');
+  };
+
+  return (
+    <main className="min-h-[calc(100dvh-64px)] bg-[#F3F6FC] px-3 pb-28 pt-4 text-slate-800 sm:px-4">
+      <section className="mx-auto flex min-h-[calc(100dvh-170px)] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border border-[#DCE5F2] bg-white shadow-[0_12px_35px_rgba(30,58,138,0.08)]">
+        <header className="flex items-center gap-3 border-b border-slate-100 bg-white px-4 py-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-500 text-white shadow-md shadow-blue-200">
+            <Bot size={25} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-bold text-slate-900">Room Cost AI</h1>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-amber-400" /> AI assistant · Setup pending</p>
+          </div>
+          <div className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"><Sparkles size={13} className="mr-1 inline" /> AI Support</div>
+        </header>
+
+        <div className="flex-1 space-y-4 overflow-y-auto bg-[#F8FAFD] px-4 py-5">
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Bot size={18} /></div>
+            <div className="max-w-[88%] rounded-2xl rounded-tl-md border border-blue-100 bg-white px-4 py-3 shadow-sm">
+              <p className="text-sm font-semibold text-slate-900">नमस्ते! मैं Room Cost AI हूँ। 👋</p>
+              <p className="mt-1.5 text-sm leading-6 text-slate-600">आप Room Cost वेबसाइट, खर्च, पेमेंट, बैलेंस या किसी समस्या के बारे में मुझसे पूछ सकते हैं। मैं आपको समझाकर सही तरीका बताऊँगा।</p>
+            </div>
+          </div>
+
+          {messages.map(message => (
+            <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex items-start gap-2.5'}>
+              {message.role === 'assistant' && <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Bot size={18} /></div>}
+              <div className={message.role === 'user' ? 'max-w-[88%] rounded-2xl rounded-tr-md bg-gradient-to-br from-blue-700 to-indigo-600 px-4 py-3 text-sm leading-6 text-white shadow-sm' : 'max-w-[88%] rounded-2xl bg-white px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm'}>
+                {message.text}
+              </div>
+            </div>
+          ))}
+
+          {messages.length === 0 && (
+            <div className="pt-3">
+              <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-slate-400">आप ये पूछ सकते हैं</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {suggestions.map(item => {
+                  const Icon = item.icon;
+                  return <button key={item.label} type="button" onClick={() => sendMessage(item.prompt)} className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 text-left text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 active:scale-[0.98]">
+                    <Icon size={17} className="shrink-0 text-blue-600" />{item.label}
+                  </button>;
+                })}
+              </div>
+            </div>
+          )}
+
+          {notice && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800">{notice}</div>}
+        </div>
+
+        <form onSubmit={event => { event.preventDefault(); sendMessage(); }} className="border-t border-slate-100 bg-white p-3">
+          <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-2 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+            <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} rows={1} placeholder="अपना मैसेज यहाँ लिखें..." className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+            <button type="submit" disabled={!draft.trim()} aria-label="Send message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-indigo-600 text-white shadow-md shadow-blue-200 transition hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"><Send size={17} /></button>
+          </div>
+          <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-slate-400"><ShieldCheck size={12} /> AI केवल जानकारी और सलाह देगा; वेबसाइट में खुद कोई बदलाव नहीं करेगा।</p>
+        </form>
+      </section>
+    </main>
+  );
 }
