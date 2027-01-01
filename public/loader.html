@@ -1,237 +1,276 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Room Cost Loader</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Room Sync Loader</title>
   <style>
     :root {
-      --cube-size: 72px;
-      --half-size: 36px;
-      --accent-light: #22c55e;
-      --accent-mid: #16a34a;
-      --accent-dark: #14532d;
-      --text-gradient: linear-gradient(90deg, #14532d 0%, #22c55e 45%, #15803d 90%);
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #16a34a;
+      --accent-soft: rgba(22, 163, 74, 0.14);
+      --done-bg: #dcfce7;
+      --done-text: #15803d;
+      --line: #e5e7eb;
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+    }
+
+    .top {
       display: flex;
       align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      background: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
     }
 
-    .wrapper {
+    .ring {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid var(--accent-soft);
+      border-top-color: var(--accent);
+      animation: spin 0.85s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .status {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      min-height: 17px;
+    }
+
+    .viewport {
+      height: 252px;
+      overflow: hidden;
+      position: relative;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+
+    .list {
+      list-style: none;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 18px;
+      gap: 10px;
+      font-size: 13.5px;
     }
 
-    .scene {
-      width: var(--cube-size);
-      height: var(--cube-size);
-      perspective: 720px;
-    }
-
-    .cube {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      will-change: transform;
-      animation: spin3D 2.6s infinite cubic-bezier(.37, 0, .23, 1);
-    }
-
-    .face {
-      position: absolute;
-      inset: 0;
+    .item {
+      height: 26px;
+      max-height: 26px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      border: 1.5px solid rgba(255, 255, 255, .55);
-      border-radius: 16px;
-      color: #fff;
-      font-size: 30px;
-      font-weight: 800;
-      background:
-        linear-gradient(145deg, rgba(255, 255, 255, .22), transparent 45%),
-        linear-gradient(135deg, var(--accent-light) 0%, var(--accent-mid) 55%, var(--accent-dark) 100%);
-      box-shadow:
-        inset 0 2px 6px rgba(255, 255, 255, .35),
-        inset 0 -4px 10px rgba(6, 78, 59, .45),
-        0 0 24px rgba(34, 197, 94, .32);
-      backface-visibility: visible;
+      gap: 10px;
+      color: var(--muted);
+      opacity: 0.65;
+      padding: 0 6px;
+      border-radius: 8px;
+      transform: translateY(0);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.36s ease,
+                  max-height 0.36s ease,
+                  margin 0.36s ease,
+                  background 0.25s ease,
+                  color 0.25s ease;
     }
 
-    .face::after {
-      position: absolute;
-      top: -120%;
-      left: -120%;
-      width: 70%;
-      height: 320%;
-      content: "";
-      transform: rotate(28deg);
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .32), transparent);
-      animation: faceShine 2.6s infinite ease-in-out;
+    .item.enter {
+      opacity: 0;
+      transform: translateY(18px);
     }
 
-    .front  { transform: translateZ(var(--half-size)); }
-    .back   { transform: rotateY(180deg) translateZ(var(--half-size)); }
-    .right  { transform: rotateY(90deg) translateZ(var(--half-size)); }
-    .left   { transform: rotateY(-90deg) translateZ(var(--half-size)); }
-    .top    { transform: rotateX(90deg) translateZ(var(--half-size)); }
-    .bottom { transform: rotateX(-90deg) translateZ(var(--half-size)); }
+    .item.leave {
+      opacity: 0;
+      transform: translateY(-18px);
+      max-height: 0;
+      margin-top: -10px;
+    }
 
-    .shadow {
-      width: 56px;
-      height: 11px;
-      margin-top: 8px;
+    .item.active {
+      color: var(--text);
+      font-weight: 600;
+      background: #f0fdf4;
+      opacity: 1;
+    }
+
+    .item.done {
+      color: var(--done-text);
+      font-weight: 500;
+      opacity: 1;
+    }
+
+    .check {
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: radial-gradient(ellipse at center, rgba(21, 128, 61, .36) 0%, rgba(21, 128, 61, 0) 75%);
-      filter: blur(3px);
-      animation: shadowPulse 2.6s infinite cubic-bezier(.37, 0, .23, 1);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
     }
 
-    .loading-text {
-      display: inline-flex;
-      align-items: baseline;
-      justify-content: center;
-      min-height: 22px;
-      gap: 2px;
-      background: var(--text-gradient);
-      background-size: 220% 100%;
-      background-clip: text;
-      -webkit-background-clip: text;
-      color: transparent;
-      font-size: 14px;
+    .item.active .check {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .item.done .check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
       font-weight: 700;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      animation: textShimmer 2.2s linear infinite;
-      transition: opacity .28s ease, transform .28s ease;
-    }
-
-    .loading-text.is-switching {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-
-    .dots span {
-      opacity: 0;
-      animation: dotFade 1.5s infinite;
-    }
-    .dots span:nth-child(2) { animation-delay: .25s; }
-    .dots span:nth-child(3) { animation-delay: .5s; }
-
-    @keyframes spin3D {
-      0%   { transform: translateY(0) rotateX(12deg) rotateY(0deg) scale(1); }
-      25%  { transform: translateY(-10px) rotateX(102deg) rotateY(90deg) scale(1.04); }
-      50%  { transform: translateY(-18px) rotateX(192deg) rotateY(180deg) scale(1.06); }
-      75%  { transform: translateY(-9px) rotateX(282deg) rotateY(270deg) scale(1.03); }
-      100% { transform: translateY(0) rotateX(372deg) rotateY(360deg) scale(1); }
-    }
-
-    @keyframes faceShine {
-      0%, 60% { left: -120%; }
-      100%    { left: 180%; }
-    }
-
-    @keyframes shadowPulse {
-      0%, 100% { transform: scale(1); opacity: .55; }
-      50%      { transform: scale(.58); opacity: .18; }
-    }
-
-    @keyframes textShimmer {
-      0%   { background-position: 100% 0; }
-      100% { background-position: -100% 0; }
-    }
-
-    @keyframes dotFade {
-      0%, 20% { opacity: 0; }
-      40%, 80% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .cube, .face::after, .shadow, .loading-text, .dots span { animation: none; }
-      .cube { transform: rotateX(12deg) rotateY(0deg); }
-      .dots span { opacity: 1; }
     }
   </style>
 </head>
 <body>
-  <div class="wrapper" role="status" aria-live="polite">
-    <div class="scene" aria-hidden="true">
-      <div class="cube">
-        <div class="face front">₹</div>
-        <div class="face back">₹</div>
-        <div class="face right">+</div>
-        <div class="face left">−</div>
-        <div class="face top">₹</div>
-        <div class="face bottom">₹</div>
+  <div class="card">
+    <div class="top">
+      <div class="ring"></div>
+      <div>
+        <div class="heading">Room Sync</div>
+        <div class="status" id="status">Identifing Room Data</div>
       </div>
     </div>
-    <div class="shadow" aria-hidden="true"></div>
-    <div class="loading-text" id="loadingText">
-      <span id="loadingLabel">Calculating Room Cost</span><span class="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+
+    <div class="viewport">
+      <ul class="list" id="list"></ul>
     </div>
   </div>
 
   <script>
-    (() => {
-      const steps = [
-        "Identifing Room Data",
-        "Security checking",
-        "Calculating Room Cost",
-        "Calculating Member",
-        "Calculating Member hisory",
-        "Calculating Paid Amount",
-        "Calculating all system"
-      ];
-      const stepDurationMs = 1500;
-      const labelEl = document.getElementById("loadingLabel");
-      const textEl = document.getElementById("loadingText");
-      const dotsEl = textEl.querySelector(".dots");
+    const MESSAGES = [
+      'Identifing Room Data',
+      'Security checking',
+      'Calculating Room Cost',
+      'Calculating Member',
+      'Calculating Member hisory',
+      'Calculating Paid Amount',
+      'Calculating all system'
+    ];
 
-      let index = 0;
-      let isStopped = false;
+    const VISIBLE_COUNT = 7;
+    const MIDDLE_INDEX = Math.floor(VISIBLE_COUNT / 2); // 3
+    const STEP_MS = 650;
 
-      function cycleNext() {
-        if (isStopped) return;
-        textEl.classList.add("is-switching");
+    const listEl = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-        setTimeout(() => {
-          if (isStopped) return;
-          index = (index + 1) % steps.length;
-          labelEl.textContent = steps[index];
-          textEl.classList.remove("is-switching");
-        }, 280);
+    let nextMsgIndex = 0;
+
+    function createItem(text) {
+      const li = document.createElement('li');
+      li.className = 'item enter';
+
+      const check = document.createElement('span');
+      check.className = 'check';
+
+      const label = document.createElement('span');
+      label.textContent = text;
+
+      li.append(check, label);
+      return li;
+    }
+
+    function initList() {
+      listEl.innerHTML = '';
+      for (let i = 0; i < VISIBLE_COUNT; i++) {
+        const msg = MESSAGES[nextMsgIndex % MESSAGES.length];
+        nextMsgIndex++;
+        const li = createItem(msg);
+        listEl.appendChild(li);
+        requestAnimationFrame(() => li.classList.remove('enter'));
+      }
+      statusEl.textContent = listEl.children[0].lastChild.textContent;
+    }
+
+    async function checkItem(li) {
+      li.classList.add('active');
+      statusEl.textContent = li.lastChild.textContent;
+      await sleep(STEP_MS);
+
+      li.classList.remove('active');
+      li.classList.add('done');
+      li.querySelector('.check').textContent = '✓';
+      await sleep(220);
+    }
+
+    async function scrollOneStep() {
+      const topItem = listEl.children[0];
+      if (!topItem) return;
+
+      topItem.classList.add('leave');
+
+      const nextMsg = MESSAGES[nextMsgIndex % MESSAGES.length];
+      nextMsgIndex++;
+      const bottomItem = createItem(nextMsg);
+      listEl.appendChild(bottomItem);
+      requestAnimationFrame(() => bottomItem.classList.remove('enter'));
+
+      await sleep(360);
+      topItem.remove();
+    }
+
+    async function runLoop() {
+      initList();
+
+      for (let i = 0; i <= MIDDLE_INDEX; i++) {
+        await checkItem(listEl.children[i]);
       }
 
-      const timerId = setInterval(cycleNext, stepDurationMs);
-
-      window.RoomCostLoader = {
-        stop(finalText = "Completed") {
-          isStopped = true;
-          clearInterval(timerId);
-          labelEl.textContent = finalText;
-          textEl.classList.remove("is-switching");
-          if (dotsEl) dotsEl.style.display = "none";
-        },
-        setSteps(newSteps) {
-          if (!Array.isArray(newSteps) || !newSteps.length) return;
-          steps.splice(0, steps.length, ...newSteps);
-          index = 0;
-          labelEl.textContent = steps[0];
+      while (true) {
+        await scrollOneStep();
+        const middleItem = listEl.children[MIDDLE_INDEX];
+        if (middleItem && !middleItem.classList.contains('done')) {
+          await checkItem(middleItem);
         }
-      };
-    })();
+      }
+    }
+
+    runLoop();
   </script>
 </body>
 </html>
