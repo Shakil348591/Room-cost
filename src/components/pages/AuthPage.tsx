@@ -93,7 +93,6 @@ export default function AuthPage() {
         const roomId = String(profile.data().roomId || '');
         const room = await getDoc(doc(db, 'rooms', roomId));
         if (room.exists() && (room.data().status === 'deleted' || room.data().status === 'deactivated')) {
-          await signOut(auth);
           setRoomDeactivated(true);
           setCheckingSession(false);
           return;
@@ -128,7 +127,6 @@ export default function AuthPage() {
     const roomId = String(profile.data().roomId || '');
     const room = await getDoc(doc(db, 'rooms', roomId));
     if (!room.exists() || room.data().status === 'deleted' || room.data().status === 'deactivated') {
-      await signOut(auth);
       setRoomDeactivated(true);
       return true;
     }
@@ -269,7 +267,7 @@ export default function AuthPage() {
 
   if (checkingSession) return <LoadingScreen />;
 
-  if (roomDeactivated) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl">!</div><h1 className="text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><p className="mb-4 leading-relaxed text-red-800">For security reasons, access to this Room has been restricted by the Room administrator or security system.</p><p className="mb-5 text-sm leading-6 text-slate-600">If you believe this happened by mistake, visit our Help & Support page to understand what happened and request assistance.</p><button type="button" onClick={() => navigate("/help")} className="block w-full rounded-xl bg-red-600 px-5 py-4 font-bold text-white">Help & Support</button></div></section></main>;
+  if (roomDeactivated) return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl">!</div><h1 className="text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><p className="mb-4 leading-relaxed text-red-800">For security reasons, access to this Room has been restricted by the Room administrator or security system.</p><p className="mb-5 text-sm leading-6 text-slate-600">If you believe this happened by mistake, visit our Help & Support page to understand what happened and request assistance.</p><div className="grid grid-cols-2 gap-3"><button type="button" onClick={async () => { await signOut(auth); navigate("/", { replace: true }); }} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-4 font-bold text-slate-700">Logout</button><button type="button" onClick={() => navigate("/help")} className="w-full rounded-xl bg-red-600 px-4 py-4 font-bold text-white">Help</button></div></div></section></main>;
 
   return <main className="auth-shell">
     <div className="auth-ambient auth-ambient-one" /><div className="auth-ambient auth-ambient-two" /><div className="auth-grid" />
