@@ -185,8 +185,8 @@ export default function AuthPage() {
         setFieldErrors({ email: 'No Room is linked to this Gmail. Choose Create Account to make a new Room.' });
       }
     } catch (err) {
-      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : '';
-      setFieldErrors({ loginPassword: code.startsWith('auth/') ? 'The Room Name/Gmail or password is incorrect.' : (err instanceof Error ? err.message : 'Login failed. Please try again.') });
+      console.warn('[Room Cost] Login failed', err);
+      setFieldErrors({ loginPassword: 'Login failed. Please check your details and try again.' });
     } finally { setBusy(false); }
   };
 
