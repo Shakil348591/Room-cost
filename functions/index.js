@@ -18,11 +18,12 @@ export const logRoomSettingsActivity=onDocumentWritten({document:'rooms/{roomId}
 });
 
 export const logRoomAdminSecretActivity=onDocumentWritten({document:'roomAdminSecrets/{roomId}',region:'asia-south1'},async event=>{
- if(!event.data?.after?.exists)return;
- await writeNotification(event,'roomAdminSecrets','update',event.params.roomId,'admin settings');
+ const operation=!event.data?.after?.exists?'delete':event.data?.before?.exists?'update':'create';
+ await writeNotification(event,'roomAdminSecrets',operation,event.params.roomId,'admin settings');
 });
 export const logRoomInviteActivity=onDocumentWritten({document:'roomInvites/{inviteId}',region:'asia-south1'},async event=>{
  const roomId=event.data?.after?.data()?.roomId||event.data?.before?.data()?.roomId;
  if(!roomId)return;
- await writeNotification(event,'roomInvites',event.data?.before?.exists?'update':'create',roomId,'room invite');
+ const operation=!event.data?.after?.exists?'delete':event.data?.before?.exists?'update':'create';
+ await writeNotification(event,'roomInvites',operation,roomId,'room invite');
 });
