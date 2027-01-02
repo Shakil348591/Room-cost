@@ -1,8 +1,10 @@
 import React,{useMemo,useState} from 'react';
 import {AnimatePresence,motion} from 'framer-motion';
-import {Calendar,IndianRupee,Plus,X,Lock} from 'lucide-react';
+import {Calendar,IndianRupee,Plus,X,Lock,Trash2} from 'lucide-react';
 import {collection,doc,getDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {auth,db} from '@/lib/firebase';
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
+import {deletePayment} from '@/lib/delete-records';
 
 type Member={id:string;username?:string;name?:string;amount?:number;avatar?:string;color?:string;profileImage?:string};
 type Expense={id:string;title?:string;reason?:string;amount:number;paidByName?:string;createdAt?:any};
@@ -13,6 +15,7 @@ const dateLabel=(value:any)=>{try{const d=value?.toDate?value.toDate():value?.se
 
 export default function MemberAccountModal({roomId,member,expenses,transactions,onClose}:Props){
  const [showAdd,setShowAdd]=useState(false),[pin,setPin]=useState(''),[amount,setAmount]=useState(''),[notes,setNotes]=useState(''),[verified,setVerified]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [deleting,setDeleting]=useState<{id:string;amount:number;label:string}|null>(null);
  const history=useMemo(()=>{
   if(!member)return [];
   const name=(member.username||member.name||'').trim().toLowerCase();
@@ -31,7 +34,7 @@ export default function MemberAccountModal({roomId,member,expenses,transactions,
     <button onClick={onClose} className="rounded-full p-2 text-gray-500 hover:bg-gray-100"><X/></button>
    </div>
    <div className="px-5 pb-4 pt-5"><div className="rounded-2xl border border-green-200 bg-gradient-to-r from-green-50 to-emerald-50 p-5 shadow-sm"><p className="mb-1 text-sm text-gray-600">Total Paid Amount</p><p className="text-4xl font-bold text-green-600">₹{Number(member.amount||0).toLocaleString('en-IN')}</p><p className="mt-2 text-xs text-gray-500">{history.length} payment / cost record(s)</p></div></div>
-   <div className="flex-1 overflow-y-auto px-5 pb-5"><h3 className="mb-3 font-semibold text-gray-800">Personal Payment History</h3>{history.length?<div className="space-y-3">{history.map((item)=> <div key={item.id} className="rounded-xl border border-gray-200 bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-lg bg-blue-100 p-2.5"><IndianRupee className="h-5 w-5 text-blue-600"/></div><div className="min-w-0"><p className="font-semibold text-gray-800">{item.kind}</p><p className="break-words text-sm text-gray-600">{item.label}</p><p className="mt-1 flex items-center gap-1 text-xs text-gray-500"><Calendar className="h-3 w-3"/>{dateLabel(item.date)}</p></div></div><p className="shrink-0 text-lg font-bold text-green-600">₹{item.amount.toLocaleString('en-IN')}</p></div></div>)}</div>:<div className="flex h-48 flex-col items-center justify-center text-center"><div className="mb-3 rounded-full bg-gray-100 p-5"><IndianRupee className="h-8 w-8 text-gray-400"/></div><p className="font-medium text-gray-600">No payment history yet</p><p className="mt-1 text-sm text-gray-500">{name} ke records yahan dikhेंगे.</p></div>}</div>
+   <div className="flex-1 overflow-y-auto px-5 pb-5"><h3 className="mb-3 font-semibold text-gray-800">Personal Payment History</h3>{history.length?<div className="space-y-3">{history.map((item)=> <div key={item.id} className="rounded-xl border border-gray-200 bg-white p-4"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-lg bg-blue-100 p-2.5"><IndianRupee className="h-5 w-5 text-blue-600"/></div><div className="min-w-0"><p className="font-semibold text-gray-800">{item.kind}</p><p className="break-words text-sm text-gray-600">{item.label}</p><p className="mt-1 flex items-center gap-1 text-xs text-gray-500"><Calendar className="h-3 w-3"/>{dateLabel(item.date)}</p></div></div><p className="shrink-0 text-lg font-bold text-green-600">₹{item.amount.toLocaleString('en-IN')}</p></div>{item.kind==='Money added'&&<div className="mt-2 flex justify-end"><button type="button" onClick={()=>setDeleting({id:item.id.slice(3),amount:item.amount,label:item.label})} className="flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700"><Trash2 className="h-3.5 w-3.5"/>Delete</button></div>}</div>)}</div>:<div className="flex h-48 flex-col items-center justify-center text-center"><div className="mb-3 rounded-full bg-gray-100 p-5"><IndianRupee className="h-8 w-8 text-gray-400"/></div><p className="font-medium text-gray-600">No payment history yet</p><p className="mt-1 text-sm text-gray-500">{name} ke records yahan dikhेंगे.</p></div>}</div>
    <div className="shrink-0 border-t border-gray-200 bg-white px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"><button onClick={()=>{setShowAdd(true);setError('')}} className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3 font-semibold text-white hover:bg-green-700"><Plus className="h-5 w-5"/>Add Money</button></div>
   </motion.div>
   <AnimatePresence>{showAdd&&<motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-4" onClick={()=>{setShowAdd(false);setVerified(false);setError('')}}><motion.div initial={{scale:.92,opacity:0}} animate={{scale:1,opacity:1}} exit={{scale:.92,opacity:0}} onClick={e=>e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
@@ -41,5 +44,6 @@ export default function MemberAccountModal({roomId,member,expenses,transactions,
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
    </form>
   </motion.div></motion.div>}</AnimatePresence>
+  {deleting&&<ConfirmDeleteDialog roomId={roomId} heading="Yeh entry delete karein?" detail={`${name} · ${deleting.label} · ₹${deleting.amount.toLocaleString('en-IN')}. Yeh wapas nahi aayega.`} onCancel={()=>setDeleting(null)} onDone={()=>setDeleting(null)} onDelete={async()=>{const removed=await deletePayment(roomId,deleting.id);return `₹${removed.amount} added by ${removed.memberName} was deleted.`}}/>}
  </motion.div>}</AnimatePresence>;
 }
