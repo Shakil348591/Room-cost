@@ -94,9 +94,11 @@
   .add-cost-sheet {
     max-height: 88dvh;
     overflow-y: auto;
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
   }
+  /* Hide the bottom bar while the Add Cost form is open */
+  body:has(.add-cost-sheet) .premium-bottom-nav { display: none; }
   body:has(.premium-bottom-nav) main {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }

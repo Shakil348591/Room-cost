@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 type NavItem = 'home'|'add'|'monthly'|'more';
 export default function BottomNavigation(){
  const location=useLocation();const navigate=useNavigate();const {roomId=''}=useParams();const isReport=location.pathname.endsWith('/monthly-report');const isMore=location.pathname.endsWith('/more');const [active,setActive]=useState<NavItem>(isReport?'monthly':isMore?'more':'home');
- if(!location.pathname.startsWith('/room/')||location.pathname.endsWith('/admin'))return null;
+ if(!location.pathname.startsWith('/room/')||location.pathname.endsWith('/admin')||location.pathname.endsWith('/notifications'))return null;
  const closeMore=()=>window.dispatchEvent(new Event('room-cost:close-more'));
  const openAdd=()=>{closeMore();setActive('add');window.dispatchEvent(new Event('room-cost:open-add'))};
  const openMore=()=>{window.dispatchEvent(new Event('room-cost:close-add'));setActive('more');if(!isMore)navigate('/room/'+roomId+'/more')};
