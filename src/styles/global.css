@@ -97,30 +97,15 @@
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
   }
-  /* Slide the bar in from the left with a soft light sweep. The animation
+  /* Zoom the bar up from a small size at the bottom centre. The animation
      replays whenever the bar comes back after being hidden. */
   .premium-bottom-nav {
-    animation: nav-slide-in .5s cubic-bezier(.22,1,.36,1) both;
+    transform-origin: 50% 100%;
+    animation: nav-zoom-in .3s cubic-bezier(.2,.9,.3,1.15) both;
   }
-  .premium-bottom-nav::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 30%, rgba(125,175,255,.45) 50%, transparent 70%) no-repeat;
-    background-size: 45% 100%;
-    background-position: -90% 0;
-    animation: nav-light-sweep .75s ease-out .12s both;
-  }
-  @keyframes nav-slide-in {
-    from { transform: translateX(-110%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-  }
-  @keyframes nav-light-sweep {
-    from { background-position: -90% 0; }
-    to { background-position: 190% 0; }
+  @keyframes nav-zoom-in {
+    from { transform: translateY(36px) scale(.35); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
   }
   /* Hide the bottom bar while the Add Cost form is open */
   body:has(.add-cost-sheet) .premium-bottom-nav { display: none; }
@@ -141,7 +126,6 @@
   .premium-add-icon,
   .premium-add-icon::after,
   .premium-bottom-nav,
-  .premium-bottom-nav::after,
   .premium-nav-active-bg::after {
     animation: none !important;
   }
