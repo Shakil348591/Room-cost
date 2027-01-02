@@ -34,7 +34,7 @@ service cloud.firestore {
    allow delete: if roomOwner(roomId);
    match /notifications/{notificationId}{
     allow read: if roomMember(roomId);
-    allow write: if false;
+    allow create: if roomMember(roomId) && request.resource.data.keys().hasOnly(['title','message','actorUid','actorName','createdAt','expiresAt']) && request.resource.data.title is string && request.resource.data.message is string && request.resource.data.createdAt is timestamp && request.resource.data.expiresAt is timestamp;\n    allow update: if false;\n    allow delete: if roomMember(roomId) && resource.data.expiresAt is timestamp && resource.data.expiresAt < request.time;
    }
    match /notificationReads/{uid}{
     allow read: if roomMember(roomId) && request.auth.uid == uid;
