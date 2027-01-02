@@ -29,7 +29,6 @@ export default function WelcomePage(){
  if(signedIn||isApk||welcomeSeen())return <AuthPage/>;
  return <main className="min-h-screen bg-gradient-to-b from-slate-950 via-blue-950 to-slate-900 px-5 py-8 text-white">
   <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.5}} className="mx-auto w-full max-w-md">
-   <div className="flex items-center gap-3 text-sm font-black tracking-widest"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-blue-300"><Home size={20}/></span>ROOM<span className="-ml-3 text-blue-400">COST</span></div>
    <h1 className="mt-8 text-3xl font-extrabold leading-tight">Roommates ke kharche ka aasaan hisaab</h1>
    <p className="mt-3 text-sm leading-6 text-slate-300">Ek saath rehne walon ke liye: paisa jama karein, kharcha likhein aur balance dekhein.</p>
    <div className="mt-6 grid grid-cols-2 gap-3">{features.map(({icon:Icon,title,text})=><div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-4"><Icon className="h-6 w-6 text-blue-300"/><h2 className="mt-3 text-sm font-bold">{title}</h2><p className="mt-1 text-xs leading-5 text-slate-400">{text}</p></div>)}</div>
