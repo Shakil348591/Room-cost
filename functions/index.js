@@ -14,5 +14,15 @@ export const logRoomDocumentActivity=onDocumentWritten({document:'rooms/{roomId}
  const operation=!event.data?.before?.exists?'create':!event.data?.after?.exists?'delete':'update';await writeNotification(event,collectionName,operation,event.params.roomId,path);
 });
 export const logRoomSettingsActivity=onDocumentWritten({document:'rooms/{roomId}',region:'asia-south1'},async event=>{
- if(!event.data?.before?.exists||!event.data?.after?.exists)return;await writeNotification(event,'room','update',event.params.roomId,'');
+ if(!event.data?.after?.exists)return;const operation=event.data.before?.exists?'update':'create';await writeNotification(event,'room',operation,event.params.roomId,'');
+});
+
+export const logRoomAdminSecretActivity=onDocumentWritten({document:'roomAdminSecrets/{roomId}',region:'asia-south1'},async event=>{
+ if(!event.data?.after?.exists)return;
+ await writeNotification(event,'roomAdminSecrets','update',event.params.roomId,'admin settings');
+});
+export const logRoomInviteActivity=onDocumentWritten({document:'roomInvites/{inviteId}',region:'asia-south1'},async event=>{
+ const roomId=event.data?.after?.data()?.roomId||event.data?.before?.data()?.roomId;
+ if(!roomId)return;
+ await writeNotification(event,'roomInvites',event.data?.before?.exists?'update':'create',roomId,'room invite');
 });
