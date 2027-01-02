@@ -330,3 +330,20 @@
   box-shadow:none;
 }
 
+
+/* Add Cost button while saving */
+.add-cost-sheet button.add-cost-submit[aria-busy="true"]{
+  border:0;
+  border-radius:15px;
+  color:#FFFFFF!important;
+  opacity:1!important;
+  cursor:progress;
+  background:linear-gradient(110deg,#15803D 0%,#15803D 35%,#34D399 50%,#15803D 65%,#15803D 100%)!important;
+  background-size:250% 100%!important;
+  box-shadow:0 8px 20px rgba(21,128,61,.30);
+  animation:add-cost-shimmer 1.2s linear infinite;
+}
+.add-cost-saving{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.add-cost-spinner{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#FFFFFF;animation:add-cost-spin .7s linear infinite}
+@keyframes add-cost-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+@keyframes add-cost-spin{to{transform:rotate(360deg)}}
