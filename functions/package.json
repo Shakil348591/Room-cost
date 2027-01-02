@@ -1,11 +1,8 @@
 {
-  "name": "room-cost-admin-tools",
+  "name": "room-cost-functions",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": "20"
-  },
-  "dependencies": {
-    "firebase-admin": "^13.0.2"
-  }
+  "engines": { "node": "20" },
+  "main": "index.js",
+  "dependencies": { "firebase-admin": "^13.0.2", "firebase-functions": "^6.3.2" }
 }
