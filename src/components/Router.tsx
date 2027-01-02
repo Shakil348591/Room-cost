@@ -68,7 +68,7 @@ const Layout = () => {
   const showNavigation = location.pathname.startsWith('/room/') && !location.pathname.endsWith('/admin');
   const roomMatch = location.pathname.match(/^\/room\/([^/]+)/);
   const roomId = roomMatch?.[1] || '';
-  const hideHeader = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/forgot-password';
+  const hideHeader = location.pathname === '/forgot-password';
   const content = <><Outlet /></>;
   return <><ScrollToTop />{!hideHeader && <CommonHeader />}{roomId ? <RoomAccessGuard roomId={roomId}>{content}</RoomAccessGuard> : content}{showNavigation && !location.pathname.endsWith('/deactivated') && <BottomNavigation />}</>;
 };
