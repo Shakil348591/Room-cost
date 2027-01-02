@@ -3,7 +3,6 @@ import {AnimatePresence,motion} from 'framer-motion';
 import {Calendar,IndianRupee,Plus,X,Lock} from 'lucide-react';
 import {collection,doc,getDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {auth,db} from '@/lib/firebase';
-import {addRoomNotification} from '@/lib/room-notifications';
 
 type Member={id:string;username?:string;name?:string;amount?:number;avatar?:string;color?:string;profileImage?:string};
 type Expense={id:string;title?:string;reason?:string;amount:number;paidByName?:string;createdAt?:any};
