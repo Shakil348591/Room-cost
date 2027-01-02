@@ -10,6 +10,7 @@ import MonthlyReportPage from '@/components/pages/MonthlyReportPage';
 import MorePage from '@/components/pages/MorePage';
 import NotificationsPage from '@/components/pages/NotificationsPage';
 import MasterAdminPage from '@/components/pages/MasterAdminPage';
+import HelpPage from '@/components/pages/HelpPage';
 import BottomNavigation from '@/components/BottomNavigation';
 import CommonHeader from '@/components/CommonHeader';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -50,7 +51,7 @@ const RoomAccessGuard = ({ roomId, children }: { roomId: string; children: React
   return <>{children}</>;
 };
 
-const RoomDeactivatedPage = () => <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl border border-red-200/20 bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl shadow-inner">!</div><p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Access restricted</p><h1 className="mt-2 text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><div className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-5"><p className="text-lg font-bold leading-relaxed text-red-800">Your room is deactivated for security reason.</p><p className="mt-2 text-sm text-red-700">Please contact developer.</p></div><a href="tel:+917086363614" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 font-bold text-white shadow-lg shadow-red-200">☎ Click to contact developer</a><p className="mt-4 text-xs text-slate-400">Room access is currently unavailable.</p></div></section></main>;
+const RoomDeactivatedPage = () => <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-red-950 via-red-800 to-slate-950 px-5 py-10 text-white"><section role="alertdialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-3xl border border-red-200/20 bg-white text-center text-slate-800 shadow-2xl"><div className="bg-gradient-to-br from-red-600 to-red-800 px-6 py-8 text-white"><div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/30 bg-white/15 text-4xl shadow-inner">!</div><p className="text-xs font-bold uppercase tracking-[0.25em] text-red-100">Access restricted</p><h1 className="mt-2 text-2xl font-extrabold">Room Deactivated</h1></div><div className="px-6 py-7"><div className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-5"><p className="text-base font-bold leading-relaxed text-red-800">For security reasons, access to this Room has been restricted by the Room administrator or security system.</p><p className="mt-3 text-sm leading-6 text-red-700">If you believe this happened by mistake, visit Help & Support to understand the next steps and request assistance.</p></div><a href="/#/help" className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-4 font-bold text-white shadow-lg shadow-red-200">Help & Support</a><p className="mt-4 text-xs text-slate-400">Your Room data remains protected while access is restricted.</p></div></section></main>;
 
 const Layout = () => {
   const location = useLocation();
@@ -66,6 +67,7 @@ const router = createHashRouter([
   { path: '/', element: <Layout />, errorElement: <ErrorPage />, children: [
     { index: true, element: <AuthPage /> },
     { path: 'forgot-password', element: <ForgotPasswordPage /> },
+    { path: 'help', element: <HelpPage /> },
     { path: 'room/:roomId/deactivated', element: <RoomDeactivatedPage /> },
     { path: 'room/:roomId', element: <RoomPage /> },
     { path: 'room/:roomId/admin', element: <RoomAdminPage /> },
